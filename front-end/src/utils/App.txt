@@ -1,0 +1,280 @@
+import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
+import { useEffect } from "react";
+import { useDispatch } from "react-redux";
+import { StayLoggedIn } from "./features/authSlice";
+
+import UserList from "./components/user/UserList";
+import EditUser from "./components/user/EditUser";
+import AddUser from "./components/user/AddUser";
+import UserReport from "./components/report/UserReport.jsx";
+import UserReportPreview from "./components/report/UserReportPreview.jsx";
+
+import DepartmentList from "./components/department/DepartmentList";
+import AddDepartment from "./components/department/AddDepartment";
+import EditDepartment from "./components/department/EditDepartment";
+
+import DivisionList from "./components/division/DivisionList";
+import AddDivision from "./components/division/AddDivision";
+import EditDivision from "./components/division/EditDivision";
+
+import PositionList from "./components/position/PositionList";
+import AddPosition from "./components/position/AddPosition";
+import EditPosition from "./components/position/EditPosition";
+
+import ProfessionList from "./components/profession/ProfessionList";
+import AddProfession from "./components/profession/AddProfession";
+import EditProfession from "./components/profession/EditProfession";
+
+import AttendanceList from "./components/attendance/AttendanceList";
+import Attendance from "./components/attendance/AttendanceModal";
+import AddAttendance from "./components/attendance/AddAttendance";
+import EditAttendance from "./components/attendance/EditAttendance";
+import AttendanceHistory from "./components/attendance/AttendanceHistory";
+
+import WorkShiftList from "./components/workshift/WorkShiftList";
+import AddWorkShift from "./components/workshift/AddWorkShift";
+import EditWorkShift from "./components/workshift/EditWorkShift";
+
+import AttendanceReport from "./components/report/AttendanceReport";
+
+import Login from "./auth/Login";
+import ForgotPass from "./auth/ForgotPass";
+import Dashboard from "./components/Dashboard";
+
+//
+import PresenceDashboard from "./components/analytic/PresenceDashboard.jsx";
+import DivisionAnalyticsPage from "./components/analytic/DivisionAnalytics.jsx";
+import ShiftAnalyticsPage from "./components/analytic/ShiftAnalytics.jsx";
+import ReportGeneratorPage from "./components/report/ReportGenerator.jsx";
+
+//
+
+import UserProfile from "./components/user/UserProfile";
+
+import Layout from "./layouts/Layouts";
+import { setUser } from "./features/authSlice";
+import RequestHistory from "./components/requests/RequestHistory";
+import AttendanceExport from "./utils/AttendanceExport";
+import ResetPassword from "./auth/ResetPassword";
+
+import getAxiosJWT from "./utils/AxiosJwt.js";
+import DailyQR from "./components/attendance/DailyQR.jsx";
+import QrCodeSettings from "./components/attendance/QrCodeSettings.jsx";
+import AttendanceScan from "./components/attendance/AttendanceScan.jsx";
+import AttendanceQrPage from "./components/attendance/AttendanceQrPage.jsx";
+
+import ShiftList from "./components/shift/ShiftList.jsx";
+import AddShift from "./components/shift/AddShift.jsx";
+import EditShift from "./components/shift/EditShift.jsx";
+
+import Analytic from "./components/analytic/Analytic.jsx";
+import ShiftSchedule from "./components/shift/ShiftSchedule.jsx";
+import ShiftExchange from "./components/shift/ShiftExchange.jsx";
+import AddShiftExchange from "./components/shift/AddShiftExchange.jsx";
+import NewDashboard from "./components/NewDashboard.jsx";
+import ShiftExchangeSchedule from "./components/shift/ShiftExchangeSchedule.jsx";
+
+function App() {
+  return (
+    <BrowserRouter>
+      <AppContent />
+    </BrowserRouter>
+  );
+}
+
+function AppContent() {
+  const dispatch = useDispatch();
+  const location = useLocation();
+
+  const noLayoutRoutes = ["/", "/forgot-password", "/reset-password"];
+  const isNoLayout =
+    noLayoutRoutes.includes(location.pathname) ||
+    location.pathname.startsWith("/reset-password");
+
+  useEffect(() => {
+    const token = localStorage.getItem("token");
+
+    const stay = async () => {
+      try {
+        const axiosJWT = getAxiosJWT();
+        const res = await axiosJWT.get("/stay", {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        });
+        if (res.status === 200) {
+          dispatch(setUser(res.data.data));
+        }
+      } catch (err) {
+        console.error("StayLoggedIn error:", err);
+      }
+    };
+
+    stay();
+  }, [dispatch]);
+
+  return (
+    <>
+      {isNoLayout ? (
+        // Langsung render halaman tanpa Navbar & Sidebar
+        <Routes>
+          <Route path="/" element={<Login />} />
+          <Route path="/forgot-password" element={<ForgotPass />} />
+          <Route path="/reset-password/:token" element={<ResetPassword />} />
+        </Routes>
+      ) : (
+        // Semua halaman lain pakai Layout
+        <Layout>
+          <Routes>
+            {/* <Route path="/dashboard" element={<Dashboard />} /> */}
+            {/* <Route path="/dashboard" element={<Analytic />} /> */}
+            <Route path="/dashboard" element={<NewDashboard />} />
+
+            <Route path="/presence-dashboard" element={<PresenceDashboard />} />
+            {/* <Route
+              path="/division-analytic"
+              element={<DivisionAnalyticsPage />}
+            /> */}
+            {/* <Route path="/report-generator" element={<ReportGeneratorPage />} />
+            <Route path="/shift-analytic" element={<ShiftAnalyticsPage />} /> */}
+
+            {/* CRUD USER */}
+            <Route path="/users" element={<UserList />} />
+            <Route path="/user/add" element={<AddUser />} />
+            <Route path="/user/edit/:id" element={<EditUser />} />
+            <Route path="/user/profile/:id" element={<UserProfile />} />
+            <Route path="/user/report" element={<UserReport />} />
+            <Route path="/report/preview" element={<UserReportPreview />} />
+            {/* CRUD DEPARTMENT */}
+            <Route path="/departments" element={<DepartmentList />} />
+            <Route path="/department/add" element={<AddDepartment />} />
+            <Route path="/department/edit/:id" element={<EditDepartment />} />
+            {/* CRUD  DIVISI */}
+            <Route path="/divisions" element={<DivisionList />} />
+            <Route path="/division/add" element={<AddDivision />} />
+            <Route path="/division/edit/:id" element={<EditDivision />} />
+            {/* CRUD JABATAN */}
+            <Route path="/positions" element={<PositionList />} />
+            <Route path="/position/add" element={<AddPosition />} />
+            <Route path="/position/edit/:id" element={<EditPosition />} />
+            {/* CRUD PROFESI */}
+            <Route path="/professions" element={<ProfessionList />} />
+            <Route path="/profession/add" element={<AddProfession />} />
+            <Route path="/profession/edit/:id" element={<EditProfession />} />
+            {/* CRUD WORK SHIFT */}
+            <Route path="/workshifts" element={<WorkShiftList />} />
+            <Route path="/workshift/add" element={<AddWorkShift />} />
+            <Route path="/workshift/edit/:id" element={<EditWorkShift />} />
+            {/* CRUD SHIFT */}
+            <Route path="/shifts" element={<ShiftList />} />
+            <Route path="/shift/add" element={<AddShift />} />
+            <Route path="/shift/edit/:id" element={<EditShift />} />
+            <Route path="/shiftschedule" element={<ShiftSchedule />} />
+            <Route path="/shift-exchange" element={<ShiftExchange />} />
+            <Route path="/add-shift-exchange" element={<AddShiftExchange />} />
+            <Route
+              path="/shift-exchange-schedule"
+              element={<ShiftExchangeSchedule />}
+            />
+            {/* CRUD ATTEDANCES */}
+            <Route path="/attendances" element={<AttendanceList />} />
+            <Route path="/attendance/add" element={<AddAttendance />} />
+            <Route path="/attendance/edit/:id" element={<EditAttendance />} />
+            <Route path="/attendance/view/:id" element={<Attendance />} />
+            <Route
+              path="/attendances/history"
+              element={<AttendanceHistory />}
+            />
+            <Route path="/attendance/report" element={<AttendanceReport />} />
+            <Route path="/attendance/export" element={<AttendanceExport />} />
+            {/* CRUD PENGAJUAN */}
+            <Route path="/requests/" element={<RequestHistory />} />
+            {/* CRUD  QR CODE PRESENSI */}
+            <Route path="/daily-qr" element={<DailyQR />} />
+            <Route path="/daily-qrcode-settings" element={<QrCodeSettings />} />
+            <Route path="/qr-page" element={<AttendanceQrPage />} />
+            <Route path="/scan" element={<AttendanceScan />} />
+          </Routes>
+        </Layout>
+      )}
+    </>
+  );
+}
+
+export default App;
+
+// const token = localStorage.getItem("token");
+// if (!token) return;
+
+// const res = await fetch("http://localhost:3000/stay", {
+//   headers: {
+//     Authorization: `Bearer ${token}`,
+//   },
+// });
+
+// const data = await res.json();
+// if (res.ok) {
+//   dispatch(setUser(data.data)); // simpan data user
+// }
+
+// express-session
+// useEffect(() => {
+//   const stay = async () => {
+//   try {
+//     const res = await fetch("http://localhost:3000/stay", {
+//       credentials: "include",
+//     });
+//     const data = await res.json();
+//     if (res.ok) {
+//       dispatch(setUser(data)); // menyimpan data lengkap user
+//     }
+//   } catch (err) {
+//     console.error("StayLoggedIn error:", err);
+//   }
+//   stay();
+// }, [dispatch]);
+
+// function App() {
+//   return (
+//     <>
+//       <BrowserRouter>
+//         <Routes>
+//           <Route path="/" element={<Login />} />
+//           <Route path="/reset-pass" element="" />
+
+//           <Route path="/dashboard" element={<Dashboard />} />
+
+//           <Route path="/users" element={<UserList />} />
+//           <Route path="/user/add" element={<AddUser />} />
+//           <Route path="/user/edit/:id" element={<EditUser />} />
+
+//           <Route path="/user/:id" element={<UserProfile />} />
+
+//           <Route path="/departments" element={<DepartmentList />} />
+//           <Route path="/department/add" element={<AddDepartment />} />
+//           <Route path="/department/edit/:id" element={<EditDepartment />} />
+
+//           <Route path="/divisions" element={<DivisionList />} />
+//           <Route path="/division/add" element={<AddDivision />} />
+//           <Route path="/division/edit/:id" element={<EditDivision />} />
+
+//           <Route path="/positions" element={<PositionList />} />
+//           <Route path="/position/add" element={<AddPosition />} />
+//           <Route path="/position/edit/:id" element={<EditPosition />} />
+
+//           <Route path="/professions" element={<ProfessionList />} />
+//           <Route path="/profession/add" element={<AddProfession />} />
+//           <Route path="/profession/edit/:id" element={<EditProfession />} />
+
+//           <Route path="/attendances" element={<AttendanceList />} />
+//           <Route path="/attendance/add" element={<AddAttendance />} />
+//           <Route path="/attendance/edit/:id" element={<EditAttendance />} />
+//           <Route path="/attendances/history" element={<AttendHistory />} />
+
+//           {/* riwayat presensi per user*/}
+//           <Route path="/attendances-log" element="" />
+//         </Routes>
+//       </BrowserRouter>
+//     </>
+//   );
+// }

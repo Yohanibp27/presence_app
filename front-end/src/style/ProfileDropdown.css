@@ -1,0 +1,72 @@
+.profile-dropdown {
+  position: relative;
+  display: inline-block;
+}
+
+.profile-dropdown button {
+  background: none;
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  outline: none;
+}
+
+.profile-dropdown img {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid #ccc;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+}
+
+.profile-dropdown span {
+  margin-left: 0.5rem;
+  color: #fff;
+  font-size: 0.875rem;
+  display: none;
+}
+
+.profile-dropdown .dropdown-menu {
+  position: absolute;
+  top: 50px;
+  right: 0;
+  width: 180px;
+  background: #fff;
+  border-radius: 8px;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+  z-index: 50;
+}
+
+.profile-dropdown .dropdown-menu button {
+  display: block;
+  width: 100%;
+  padding: 0.5rem 1rem;
+  background: none;
+  border: none;
+  text-align: left;
+  color: #333;
+  cursor: pointer;
+  font-size: 0.875rem;
+  transition: background 0.2s ease;
+}
+
+.profile-dropdown .dropdown-menu button:hover {
+  background-color: #f0f0f0;
+}
+
+.profile-dropdown .dropdown-menu .logout {
+  color: #dc2626;
+}
+
+.profile-dropdown .dropdown-menu hr {
+  margin: 0.25rem 0;
+  border: none;
+  border-top: 1px solid #e5e7eb;
+}
+
+@media (min-width: 768px) {
+  .profile-dropdown span {
+    display: inline;
+  }
+}

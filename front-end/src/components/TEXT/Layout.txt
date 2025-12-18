@@ -1,0 +1,81 @@
+// import Navbar from "./Navbar";
+// import Sidebar from "./Sidebar";
+// import { Outlet } from "react-router-dom";
+
+// const Layout = ({ children }) => {
+//   return (
+//     <>
+//       <Navbar />
+//       <div className="columns mt-6" style={{ minHeight: "100vh" }}>
+//         <div className="column is-2">
+//           <Sidebar />
+//         </div>
+//         <div className="column has-background-light">
+//           <main>
+//             <Outlet />
+//             <main>{children}</main>
+//           </main>
+//         </div>
+//       </div>
+//     </>
+//   );
+// };
+
+// export default Layout;
+
+// NORMAL
+import Navbar from "./Navbar";
+import Sidebar from "./Sidebar";
+import { Outlet } from "react-router-dom";
+import '../style/Layout.css';
+
+const Layout = ({ children }) => {
+  return (
+    <>
+      <Navbar />
+      <div className="main-layout" style={{ minHeight: "100vh" }}>
+        <div className="sidebar-col">
+          <Sidebar />
+        </div>
+        <div className="content-col has-background-light">
+          <main>
+            {/* <Outlet /> */}
+            {children}
+          </main>
+        </div>
+      </div>
+    </>
+  );
+};
+
+export default Layout;
+
+// import Navbar from "./Navbar";
+// import Sidebar from "./Sidebar";
+// import { Outlet } from "react-router-dom";
+// import "../style/Layout.css";
+// import { useState } from "react";
+
+// const Layout = ({ children }) => {
+//   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+
+//   const toggleSidebar = () => {
+//     setIsSidebarOpen(!isSidebarOpen);
+//   };
+
+//   return (
+//     <>
+//       <Navbar onToggleSidebar={toggleSidebar} />
+//       <div className="main-layout" style={{ minHeight: "100vh" }}>
+//         <div className={`sidebar-col ${isSidebarOpen ? "open" : ""}`}>
+//           <Sidebar onToggleSidebar={toggleSidebar} />
+//         </div>
+//         <div className="content-col has-background-light">
+//           <main>{children}</main>
+//         </div>
+//       </div>
+//     </>
+//   );
+// };
+
+// export default Layout;

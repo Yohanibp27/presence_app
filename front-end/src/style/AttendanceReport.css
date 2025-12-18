@@ -1,0 +1,210 @@
+.attendance-report-container {
+  padding: 20px;
+  justify-content: center;
+}
+
+.attendance-report h2 {
+  text-align: center;
+}
+
+.card {
+  background: #ffffff;
+  padding: 20px 25px;
+  border-radius: 12px;
+  width: 100%;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.07);
+  animation: fadeIn 0.3s ease-in-out;
+}
+
+.card h2 {
+  font-size: 22px;
+  text-align: center;
+  margin-bottom: 20px;
+  font-weight: 700;
+  color: #1a1a1a;
+}
+
+.filter {
+  display: flex;
+  gap: 20px;
+  justify-content: flex-end;
+  margin-bottom: 20px;
+}
+
+.filter label {
+  display: flex;
+  flex-direction: column;
+  font-weight: bold;
+  font-size: 14px;
+  color: #333;
+  font-weight: 600;
+}
+
+.filter select,
+.filter input {
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1.5px solid #d0d0d0;
+  margin-top: 5px;
+  background: #fafafa;
+  font-size: 14px;
+  transition: all 0.2s ease;
+}
+
+.filter select:focus,
+.filter input:focus {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.3);
+  background: white;
+  outline: none;
+}
+
+.table-container {
+  overflow-x: auto;
+  border-radius: 10px;
+  border: 1px solid #e6e6e6;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 900px;
+}
+
+.table thead {
+  background: #2563eb;
+  color: #ffffff;
+}
+
+.table th {
+  padding: 10px;
+  font-weight: 600;
+  text-align: center;
+  font-size: 14px;
+}
+
+.table td {
+  padding: 10px;
+  font-size: 14px;
+  text-align: center;
+  border-top: 1px solid #e6e6e6;
+}
+
+.table tbody tr:nth-child(even) {
+  background: #f7faff;
+}
+
+.table tbody tr:hover {
+  background: #e7f0ff;
+  transition: 0.2s;
+}
+
+.pagination {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.pagination button {
+  padding: 6px 12px;
+  border: none;
+  border-radius: 4px;
+  /* background: #2563eb; */
+  background-color: #2763c8;
+  color: white;
+  cursor: pointer;
+  font-weight: bold;
+  transition: 0.2s;
+  font-weight: 600;
+}
+
+.pagination button:hover:not(:disabled) {
+  background: #1e4fc9;
+}
+
+.pagination button:disabled {
+  background: #b5b5b5;
+  cursor: not-allowed;
+}
+
+.pagination span {
+  font-weight: 600;
+  color: #444;
+  font-size: 14px;
+}
+
+@media (max-width: 768px) {
+  .filter {
+    flex-direction: column;
+    align-items: center;
+  }
+
+  /* .table th,
+  .table td {
+    font-size: 12px;
+    padding: 6px;
+  } */
+  .filter label {
+    width: 100%;
+  }
+
+  .filter input,
+  .filter select {
+    width: 100%;
+  }
+
+  .card {
+    padding: 18px;
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* spinner memuat data */
+.loading-wrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 0;
+}
+
+.spinner {
+  width: 42px;
+  height: 42px;
+  border: 4px solid #dbeafe;
+  border-top-color: #2563eb;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+  margin-bottom: 12px;
+}
+
+.loading-wrapper p {
+  font-size: 15px;
+  color: #2563eb;
+  font-weight: 600;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.filter {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 20px;
+}

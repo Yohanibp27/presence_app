@@ -1,0 +1,129 @@
+import 'dart:convert';
+import 'package:flutter/material.dart';
+import 'package:qr_code_scanner/qr_code_scanner.dart';
+import 'package:http/http.dart' as http;
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:intl/intl.dart';
+
+class AttendanceScanPage extends StatefulWidget {
+  const AttendanceScanPage({Key? key}) : super(key: key);
+
+  @override
+  State<AttendanceScanPage> createState() => _AttendanceScanPageState();
+}
+
+class _AttendanceScanPageState extends State<AttendanceScanPage> {
+  final GlobalKey qrKey = GlobalKey(debugLabel: 'QR');
+  Barcode? result;
+  QRViewController? controller;
+  bool isLoading = false;
+  final storage = const FlutterSecureStorage();
+
+  @override
+  void reassemble() {
+    super.reassemble();
+    if (controller != null) {
+      controller!.pauseCamera();
+      controller!.resumeCamera();
+    }
+  }
+
+  Future<void> _submitAttendance(String qrData) async {
+    try {
+      setState(() => isLoading = true);
+
+      // Ambil token dari secure storage
+      final token = await storage.read(key: 'token');
+      if (token == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+              content: Text('Token tidak ditemukan, silakan login ulang')),
+        );
+        return;
+      }
+
+      // QR berisi userId dari React
+      final uri = Uri.parse(qrData);
+      final userId = uri.queryParameters['userId'];
+
+      if (userId == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('QR Code tidak valid')),
+        );
+        return;
+      }
+
+      // Format tanggal & jam
+      final now = DateTime.now();
+      final date = DateFormat('yyyy-MM-dd').format(now);
+      final checkIn = DateFormat('HH:mm:ss').format(now);
+
+      // Kirim ke backend
+      final response = await http.post(
+        Uri.parse('http://10.0.2.2:5000/api/attendance/create'),
+        headers: {
+          'Authorization': 'Bearer $token',
+          'Content-Type': 'application/json',
+        },
+        body: jsonEncode({
+          'userId': userId,
+          'date': date,
+          'checkIn': checkIn,
+        }),
+      );
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Presensi berhasil disimpan!')),
+        );
+      } else {
+        final res = jsonDecode(response.body);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+              content: Text('Gagal: ${res['message'] ?? 'Terjadi kesalahan'}')),
+        );
+      }
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Error: $e')),
+      );
+    } finally {
+      setState(() => isLoading = false);
+      controller?.resumeCamera();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Scan QR Presensi')),
+      body: Stack(
+        children: [
+          QRView(
+            key: qrKey,
+            onQRViewCreated: (ctrl) {
+              controller = ctrl;
+              ctrl.scannedDataStream.listen((scanData) {
+                controller?.pauseCamera();
+                _submitAttendance(scanData.code ?? '');
+              });
+            },
+          ),
+          if (isLoading)
+            Container(
+              color: Colors.black54,
+              child: const Center(
+                child: CircularProgressIndicator(color: Colors.white),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  void dispose() {
+    controller?.dispose();
+    super.dispose();
+  }
+}

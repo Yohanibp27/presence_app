@@ -1,0 +1,575 @@
+import { useState } from "react";
+import { NavLink, useNavigate } from "react-router-dom";
+import { useDispatch, useSelector } from "react-redux";
+import { Logout, reset } from "../features/authSlice.js";
+import '../style/Sidebar.css';
+
+const Sidebar = () => {
+  const dispatch = useDispatch();
+  const navigate = useNavigate();
+  const { user } = useSelector((state) => state.auth);
+  const roleName = user?.role?.name || "";
+  const [isOpen, setIsOpen] = useState(false);
+  const [openMenus, setOpenMenus] = useState({});
+  const toggleSidebar = () => setIsOpen(!isOpen);
+
+  const toggleMenu = (menu) => {
+    setOpenMenus((prev) => ({
+      ...prev,
+      [menu]: !prev[menu],
+    }));
+  };
+
+  const menuByRole = {
+    // TIM IT
+    Admin: [
+      { label: "Dashboard", to: "/dashboard" },
+      //   {
+      //     label: "Analitik",
+      //     children: [
+      //       { label: "Dashboard", to: "/analytic" },
+      //       { label: "Tren Kehadiran", to: "/presence-dashboard" },
+      //       { label: "Analitik Divisi", to: "/division-analytic" },
+      //       { label: "Analitik Shift", to: "/shift-analytic" },
+      //       { label: "Laporan", to: "/report-generator" },
+      //     ],
+      //   },
+      {
+        label: "Karyawan",
+        children: [
+          { label: "Kelola Karyawan", to: "/users" },
+          //   { label: "Shift Karyawan", to: "/shifts" },
+          { label: "Jadwal Shift", to: "/shiftschedule" },
+          { label: "Pertukaran Shift", to: "/shift-exchange" },
+          //   { label: "Jadwal Pertukaran Shift", to: "/shift-exchange-schedule" },
+          { label: "Laporan Karyawan", to: "/user/report" },
+        ],
+      },
+      {
+        label: "Presensi",
+        children: [
+          { label: "Kelola Presensi", to: "/attendances" },
+          { label: "Riwayat Presensi", to: "/attendances/history" },
+          //   { label: "QR Code Presensi", to: "/daily-qr" },
+          { label: "Kelola QR Code", to: "/daily-qrcode-settings" },
+          { label: "QR Page", to: "/qr-page" },
+          { label: "Laporan Presensi", to: "/attendance/report" },
+          { label: "Export Presensi", to: "/attendance/export" },
+        ],
+      },
+      // LANJUT TA
+      //   {
+      //     label: "Perizinan",
+      //     children: [
+      //       { label: "Kelola Izin & Cuti", to: "/requests" },
+      //       { label: "Persetujuan", to: "/dashboard" },
+      //       { label: "Laporan Izin & Cuti", to: "/report/requests" },
+      //     ],
+      //   },
+      //   {
+      //     label: "Laporan",
+      //     children: [
+      //       { label: "Laporan Kehadiran", to: "/reports" },
+      //       { label: "Laporan Kinerja", to: "/report/requests" },
+      //       { label: "Cuti", to: "/report/requests" },
+      //     ],
+      //   },
+      {
+        label: "Organisasi",
+        children: [
+          { label: "Departemen", to: "/departments" },
+          { label: "Divisi", to: "/divisions" },
+          { label: "Jabatan", to: "/positions" },
+          { label: "Profesi", to: "/professions" },
+        ],
+      },
+      {
+        label: "Pengaturan",
+        children: [
+          { label: "Pengaturan Umum", to: "/user/profile/:id" },
+          //   { label: "Hari Libur", to: "/dashboard" },
+          //   { label: "Notifikasi", to: "/dashboard" },
+          { label: "Jam Kerja", to: "/workshifts" },
+        ],
+      },
+    ],
+    // TIM WASINTERN
+    Supervisor: [
+      { label: "Dashboard", to: "/dashboard" },
+      {
+        label: "Karyawan",
+        children: [
+          { label: "Kelola Karyawan", to: "/users" },
+          { label: "Laporan Karyawan", to: "/user/report" },
+        ],
+      },
+      {
+        label: "Presensi",
+        children: [
+          { label: "Kelola Presensi", to: "/attendances" },
+          { label: "Laporan Presensi", to: "/attendances/report" },
+        ],
+      },
+      //   { label: "Pengajuan Izin/Cuti/DL", to: "/requests" },
+      //   { label: "Rekap Departemen", to: "/reports/department" },
+      //   {
+      //     label: "Laporan",
+      //     children: [
+      //       { label: "Laporan Kehadiran", to: "/reports" },
+      //       { label: "Cuti", to: "/report/requests" },
+      //     ],
+      //   },
+      {
+        label: "Organisasi",
+        children: [
+          { label: "Fungsi", to: "/departments" },
+          { label: "Unit", to: "/divisions" },
+          { label: "Jabatan", to: "/positions" },
+          { label: "Profesi", to: "/professions" },
+        ],
+      },
+      {
+        label: "Pengaturan",
+        children: [
+          { label: "Pengaturan Umum", to: "/user/profile/:id" },
+          { label: "Jam Kerja", to: "/workshifts" },
+        ],
+      },
+    ],
+    // KEPALA UNIT
+    Manager: [
+      { label: "Dashboard", to: "/dashboard" },
+      {
+        label: "Presensi",
+        children: [{ label: "Laporan Presensi", to: "/attendances/report" }],
+      },
+      //   { label: "Monitoring Presensi Divisi", to: "/division-monitoring" },
+      //   { label: "Approval Izin/Cuti/DL", to: "/requests/approval" },
+    ],
+    // KEPALA & WAKIL KEPALA RUMAH SAKIT
+    "Super Admin": [
+      { label: "Dashboard", to: "/dashboard" },
+      {
+        label: "Karyawan",
+        children: [{ label: "Laporan Karyawan", to: "/user/report" }],
+      },
+      {
+        label: "Presensi",
+        children: [
+          { label: "Laporan Presensi", to: "/attendances/report" },
+          { label: "Analitik Presensi", to: "/analytics/attendance" },
+        ],
+      },
+      {
+        label: "Pengaturan",
+        children: [{ label: "Pengaturan Umum", to: "/user/profile/:id" }],
+      },
+    ],
+  };
+
+  const handleLogout = async () => {
+    try {
+      await dispatch(Logout()).unwrap();
+      dispatch(reset());
+      alert("berhasil");
+      navigate("/");
+    } catch (e) {
+      console.log(e);
+      console.error("Logout gagal:", e);
+    }
+  };
+  const menu = menuByRole[roleName] || [];
+
+  return (
+    <aside className={`sidebar ${isOpen ? "open" : ""}`}>
+      {/* <div className="sidebar-header-user">
+        <div className="user-avatar">{userInitial}</div>
+        <div className="user-info">
+          <p className="user-name">{userName}</p>
+          <p className="user-role-detail">{userRoleDetail}</p>
+        </div>
+        <button className="user-menu-toggle" onClick={toggleSidebar}>
+          ☰
+        </button>
+      </div> */}
+
+      {menu.length > 0 && (
+        <>
+          <h4 className="sidebar-title">General</h4>
+          <h4 className="sidebar-title">Role: {roleName}</h4>
+          <ul>
+            {menu.map((item, idx) => (
+              <li key={idx}>
+                {item.children ? (
+                  <>
+                    <button
+                      className="sidebar-link"
+                      onClick={() => toggleMenu(item.label)}
+                    >
+                      {item.label} {openMenus[item.label] ? "▼" : "▶"}
+                    </button>
+                    {openMenus[item.label] && (
+                      <ul className="submenu">
+                        {item.children.map((sub, i) => (
+                          <li key={i}>
+                            <NavLink
+                              to={sub.to}
+                              className="sidebar-sublink"
+                              //   onClick={toggleSidebar}
+                            >
+                              {sub.label}
+                            </NavLink>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </>
+                ) : (
+                  <NavLink
+                    to={item.to}
+                    className="sidebar-link"
+                    // onClick={toggleSidebar}
+                  >
+                    {item.label}
+                  </NavLink>
+                )}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {/* <hr />
+      <ul>
+        <li>
+          <button onClick={handleLogout} className="sidebar-logout">
+            Logout
+          </button>
+        </li>
+      </ul> */}
+    </aside>
+  );
+};
+
+export default Sidebar;
+
+// import React from "react";
+// import { NavLink } from "react-router-dom";
+// import "../style/Sidebar.css"; // pastikan path sesuai
+// const Sidebar = () => {
+//   return (
+//     <div className="sidebar">
+//       <div className="sidebar-header">
+//         <h2>MediCare</h2>
+//         <span className="collapse-icon">≡</span>
+//       </div>
+//       <nav className="sidebar-menu">
+//         <NavLink
+//           to="/dashboard"
+//           className="sidebar-link"
+//           activeclassname="active"
+//         >
+//           Ringkasan
+//         </NavLink>
+//         <NavLink to="/trends" className="sidebar-link" activeclassname="active">
+//           Tren Kehadiran
+//         </NavLink>
+//         <NavLink
+//           to="/analytics-division"
+//           className="sidebar-link"
+//           activeclassname="active"
+//         >
+//           Analitik Divisi
+//         </NavLink>
+//         <NavLink
+//           to="/employees"
+//           className="sidebar-link"
+//           activeclassname="active"
+//         >
+//           Data Karyawan
+//         </NavLink>
+//         <NavLink
+//           to="/shift-analytics"
+//           className="sidebar-link"
+//           activeclassname="active"
+//         >
+//           Analitik Shift
+//         </NavLink>
+//         <NavLink
+//           to="/overtime"
+//           className="sidebar-link"
+//           activeclassname="active"
+//         >
+//           Lembur & Keterlambatan
+//         </NavLink>
+//         <NavLink
+//           to="/reports"
+//           className="sidebar-link"
+//           activeclassname="active"
+//         >
+//           Laporan
+//         </NavLink>
+//         <NavLink
+//           to="/predictions"
+//           className="sidebar-link"
+//           activeclassname="active"
+//         >
+//           Prediksi
+//         </NavLink>
+//       </nav>
+//     </div>
+//   );
+// };
+
+// export default Sidebar;
+
+// BARUUUUUUUU
+// import React, { useState } from "react";
+// import { NavLink, useNavigate } from "react-router-dom";
+// import "../style/Sidebar.css";
+// import { Logout, reset } from "../features/authSlice.js";
+// import { useDispatch, useSelector } from "react-redux";
+
+// const Sidebar = () => {
+//   const dispatch = useDispatch();
+//   const navigate = useNavigate();
+//   const { user } = useSelector((state) => state.auth);
+//   const [isCollapsed, setIsCollapsed] = useState(false);
+//   const [openMenu, setOpenMenu] = useState(null);
+
+//   const toggleMenu = (menuName) => {
+//     setOpenMenu(openMenu === menuName ? null : menuName);
+//   };
+
+//   const handleLogout = async () => {
+//     try {
+//       await dispatch(Logout()).unwrap();
+//       dispatch(reset());
+//       alert("berhasil");
+//       navigate("/");
+//     } catch (e) {
+//       console.log(e);
+//       console.error("Logout gagal:", e);
+//     }
+//   };
+//   return (
+//     <div className={`sidebar ${isCollapsed ? "collapsed" : ""}`}>
+//       <div className="sidebar-header">
+//         {!isCollapsed && <h2>Sigapres</h2>}
+//         <span
+//           className="collapse-icon"
+//           onClick={() => setIsCollapsed(!isCollapsed)}
+//         >
+//           ≡
+//         </span>
+//       </div>
+//       <nav className="sidebar-menu">
+//         <NavLink
+//           to="/dashboard"
+//           className="sidebar-link"
+//           activeclassname="active"
+//         >
+//           {!isCollapsed && "Dashboard"}
+//         </NavLink>
+//         <NavLink
+//           to="/presence-dashboard"
+//           className="sidebar-link"
+//           activeclassname="active"
+//         >
+//           {!isCollapsed && "Analitik Kehadiran"}
+//         </NavLink>
+//         <div
+//           className={`sidebar-link ${openMenu === "employees" ? "open" : ""}`}
+//           onClick={() => toggleMenu("employees")}
+//         >
+//           {!isCollapsed && "Karyawan"}
+//           {!isCollapsed && (
+//             <span className="submenu-arrow">
+//               {openMenu === "employees" ? "▲" : "▼"}
+//             </span>
+//           )}
+//         </div>
+//         {openMenu === "employees" && !isCollapsed && (
+//           <div className="sidebar-submenu">
+//             <NavLink
+//               to="/users"
+//               className="sidebar-sublink"
+//               activeclassname="active"
+//             >
+//               Kelola Karyawan
+//             </NavLink>
+//             <NavLink
+//               to="/shifts"
+//               className="sidebar-sublink"
+//               activeclassname="active"
+//             >
+//               Shift Karyawan
+//             </NavLink>
+//             <NavLink
+//               to="/user/report"
+//               className="sidebar-sublink"
+//               activeclassname="active"
+//             >
+//               Laporan Karyawan
+//             </NavLink>
+//           </div>
+//         )}
+//         <div
+//           className={`sidebar-link ${openMenu === "presence" ? "open" : ""}`}
+//           onClick={() => toggleMenu("presence")}
+//         >
+//           {!isCollapsed && "Presensi"}
+//           {!isCollapsed && (
+//             <span className="submenu-arrow">
+//               {openMenu === "presence" ? "▲" : "▼"}
+//             </span>
+//           )}
+//         </div>
+//         {openMenu === "presence" && !isCollapsed && (
+//           <div className="sidebar-submenu">
+//             <NavLink
+//               to="/attendances"
+//               className="sidebar-sublink"
+//               activeclassname="active"
+//             >
+//               Kelola Presensi
+//             </NavLink>
+//             <NavLink
+//               to="/attendances/history"
+//               className="sidebar-sublink"
+//               activeclassname="active"
+//             >
+//               Riwayat Presensi
+//             </NavLink>{" "}
+//             <NavLink
+//               to="/daily-qr"
+//               className="sidebar-sublink"
+//               activeclassname="active"
+//             >
+//               QR Code Presensi
+//             </NavLink>
+//             <NavLink
+//               to="/daily-qrcode-settings"
+//               className="sidebar-sublink"
+//               activeclassname="active"
+//             >
+//               Kelola QR Code
+//             </NavLink>
+//             <NavLink
+//               to="/qr-page"
+//               className="sidebar-sublink"
+//               activeclassname="active"
+//             >
+//               QR Page
+//             </NavLink>
+//             <NavLink
+//               to="/attendances/report"
+//               className="sidebar-sublink"
+//               activeclassname="active"
+//             >
+//               Laporan Presensi
+//             </NavLink>
+//           </div>
+//         )}
+//         <div
+//           className={`sidebar-link ${
+//             openMenu === "organization" ? "open" : ""
+//           }`}
+//           onClick={() => toggleMenu("organization")}
+//         >
+//           {!isCollapsed && "Organisasi"}
+//           {!isCollapsed && (
+//             <span className="submenu-arrow">
+//               {openMenu === "organization" ? "▲" : "▼"}
+//             </span>
+//           )}
+//         </div>
+//         {openMenu === "organization" && !isCollapsed && (
+//           <div className="sidebar-submenu">
+//             <NavLink
+//               to="/departments"
+//               className="sidebar-sublink"
+//               activeclassname="active"
+//             >
+//               Fungsi
+//             </NavLink>
+//             <NavLink
+//               to="/divisions"
+//               className="sidebar-sublink"
+//               activeclassname="active"
+//             >
+//               Unit
+//             </NavLink>
+//             <NavLink
+//               to="/positions"
+//               className="sidebar-sublink"
+//               activeclassname="active"
+//             >
+//               Jabatan
+//             </NavLink>
+//             <NavLink
+//               to="/professions"
+//               className="sidebar-sublink"
+//               activeclassname="active"
+//             >
+//               Profesi
+//             </NavLink>
+//           </div>
+//         )}
+//         {/* <NavLink
+//           to="/predictions"
+//           className="sidebar-link"
+//           activeclassname="active"
+//         >
+//           {!isCollapsed && "Prediksi"}
+//         </NavLink> */}
+//         <div
+//           className={`sidebar-link ${openMenu === "settings" ? "open" : ""}`}
+//           onClick={() => toggleMenu("settings")}
+//         >
+//           {!isCollapsed && "Pengaturan"}
+//           {!isCollapsed && (
+//             <span className="submenu-arrow">
+//               {openMenu === "settings" ? "▲" : "▼"}
+//             </span>
+//           )}
+//         </div>
+//         {openMenu === "settings" && !isCollapsed && (
+//           <div className="sidebar-submenu">
+//             <NavLink
+//               to="/user/profile/:id"
+//               className="sidebar-sublink"
+//               activeclassname="active"
+//             >
+//               Pengaturan Umum
+//             </NavLink>
+//             <NavLink
+//               to="/dashboard"
+//               className="sidebar-sublink"
+//               activeclassname="active"
+//             >
+//               Hari Libur
+//             </NavLink>
+//             <NavLink
+//               to="/workshifts"
+//               className="sidebar-sublink"
+//               activeclassname="active"
+//             >
+//               Jam Kerja
+//             </NavLink>
+//           </div>
+//         )}
+//         <hr />
+
+//         <ul>
+//           <li>
+//             <button onClick={handleLogout} className="sidebar-logout">
+//               Logout
+//             </button>
+//           </li>
+//         </ul>
+//       </nav>
+//     </div>
+//   );
+// };
+
+// export default Sidebar;

@@ -1,0 +1,86 @@
+import express from "express";
+import cors from "cors";
+import session from "express-session"; // hapus kalo mau pake jwt token
+import dotenv from "dotenv";
+import UserRoute from "./router/UserRoute.js";
+import DepartmentRoute from "./router/DepartmentRoute.js";
+import PositionRoute from "./router/PositionRoute.js";
+import RoleRoute from "./router/RoleRouter.js";
+import WorkShiftRoute from "./router/WorkShiftRoute.js";
+import AttendanceRoute from "./router/AttendanceRoute.js";
+
+import AuthRoute from "./router/AuthRoute.js";
+import AttendanceLogRoute from "./router/AttendanceLogRoute.js";
+import ProfessionRoute from "./router/ProfessionRoute.js";
+import DivisionRoute from "./router/DivisionRoute.js";
+
+import SequelizeStore from "connect-session-sequelize"; // hapus kalo mau pake jwt token
+import "./models/association.js";
+import db from "./config/Database.js";
+
+import ScanAttendance from "./router/ScanAttendance.js";
+
+dotenv.config();
+
+const app = express();
+
+const sessionStore = SequelizeStore(session.Store);
+const store = new sessionStore({
+  db: db,
+});
+
+(async () => {
+  await db.sync();
+  console.log("✅ Running Database...");
+})();
+
+// (async () => {
+//   await db.sync({ alter: true });
+//   console.log("✅ Database updated sesuai model");
+// })();
+
+app.use(
+  cors({
+    credentials: true,
+    origin: "http://localhost:5173", // sesuaikan dengan port frontend
+    // origin: "http://localhost:3000",
+  })
+);
+app.use(express.json());
+app.use(
+  session({
+    secret: process.env.SESSION_SECRET,
+    resave: false,
+    // saveUninitialized: true,
+    saveUninitialized: false,
+    store: store, // session akan disimpan pada database
+    cookie: {
+      //   secure: "auto", // secure:true hanya untuk HTTPS
+      secure: false, // kalau di localhost harus false
+      httpOnly: true, // supaya
+      sameSite: "lax", // bisa "none" kalau nanti deploy pakai domain berbeda + https
+    },
+  })
+);
+app.use(UserRoute);
+app.use(DepartmentRoute);
+app.use(PositionRoute);
+app.use(RoleRoute);
+app.use(WorkShiftRoute);
+app.use(AttendanceRoute);
+app.use(AuthRoute);
+app.use(AttendanceLogRoute);
+app.use(ProfessionRoute);
+app.use(DivisionRoute);
+
+app.use(ScanAttendance);
+
+// store.sync(); // membuat tabel session jika belum ada
+
+app.listen(3000, () => {
+  console.log("Server up and running ...");
+});
+// pada terminal nodemon index.js atau nodemon index
+
+// ganti pake jsonwebtoken
+// npm install jsonwebtoken

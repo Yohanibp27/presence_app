@@ -1,0 +1,345 @@
+// RIWAYAT PRESENSI
+import 'package:flutter/material.dart';
+
+class AttendanceRecord {
+  final String dateString;
+  final String location;
+  final String status;
+  final String checkIn;
+  final String checkOut;
+  final String duration;
+  final bool isChecked; // Untuk ikon centang/verifikasi
+
+  AttendanceRecord({
+    required this.dateString,
+    required this.location,
+    required this.status,
+    required this.checkIn,
+    required this.checkOut,
+    required this.duration,
+    required this.isChecked,
+  });
+}
+
+// Data Contoh
+final List<AttendanceRecord> dummyData = [
+  AttendanceRecord(
+      dateString: "Senin, 15 Januari 2024",
+      location: "Kantor Pusat",
+      status: "Hadir",
+      checkIn: "08:15",
+      checkOut: "17:30",
+      duration: "9j 15m",
+      isChecked: true),
+  AttendanceRecord(
+      dateString: "Minggu, 14 Januari 2024",
+      location: "Kantor Pusat",
+      status: "Hadir",
+      checkIn: "08:20",
+      checkOut: "17:25",
+      duration: "9j 5m",
+      isChecked: true),
+  AttendanceRecord(
+      dateString: "Sabtu, 13 Januari 2024",
+      location: "Kantor Pusat",
+      status: "Hadir",
+      checkIn: "08:10",
+      checkOut: "17:35",
+      duration: "9j 25m",
+      isChecked: true),
+  AttendanceRecord(
+      dateString: "Jumat, 12 Januari 2024",
+      location: "Kantor Cabang A",
+      status: "Terlambat",
+      checkIn: "08:45",
+      checkOut: "17:00",
+      duration: "8j 15m",
+      isChecked: true),
+  AttendanceRecord(
+      dateString: "Kamis, 11 Januari 2024",
+      location: "Dinas Luar",
+      status: "Tidak Hadir",
+      checkIn: "-",
+      checkOut: "-",
+      duration: "-",
+      isChecked: false),
+];
+
+// --- FUNGSI UTAMA: HALAMAN RIWAYAT PRESENSI ---
+
+class AttendanceHistoryPage extends StatelessWidget {
+  const AttendanceHistoryPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return
+        // Scaffold(
+        //   backgroundColor: Colors.grey[50], // Latar belakang abu-abu muda
+        //   appBar: AppBar(
+        //     title: const Text('Riwayat Presensi'),
+        //     backgroundColor: Colors.white,
+        //     elevation: 0.5,
+        //     centerTitle: true,
+        //     actions: [
+        //       IconButton(
+        //         icon: const Icon(Icons.download_outlined),
+        //         onPressed: () {
+        //           // Aksi untuk mengunduh
+        //         },
+        //       ),
+        //     ],
+        //   ),
+        //   body:
+        ListView(
+      padding: const EdgeInsets.all(16.0),
+      children: [
+        // 1. Filter Bulan & Status
+        _buildFilters(),
+        const SizedBox(height: 16),
+
+        // 2. Status Cards
+        _buildStatusCards(),
+        const SizedBox(height: 20),
+
+        // Tambahkan label "Riwayat Harian"
+        Text(
+          "Riwayat Harian",
+          style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.bold,
+              color: Colors.grey.shade700),
+        ),
+        const SizedBox(height: 10),
+
+        // 3. Daftar Riwayat Presensi
+        ...dummyData.map((record) => _buildAttendanceItem(record)).toList(),
+      ],
+      //   ),
+      //   // Simulasi Bottom Navigation Bar
+      //   bottomNavigationBar: _buildBottomNavBar(),
+    );
+  }
+
+  // --- Widget Filter ---
+  Widget _buildFilters() {
+    return Row(
+      children: [
+        Expanded(
+          child: _buildDropdown(
+            value: 'Januari 2024',
+            items: ['Januari 2024', 'Februari 2024'],
+            label: 'Bulan',
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: _buildDropdown(
+            value: 'Semua',
+            items: ['Semua', 'Hadir', 'Terlambat', 'Tidak Hadir'],
+            label: 'Status',
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildDropdown({
+    required String value,
+    required List<String> items,
+    required String label,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Label di atas dropdown (opsional, tergantung preferensi UI)
+        // Text(label, style: TextStyle(fontSize: 12, color: Colors.grey[600])),
+        // const SizedBox(height: 4),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: Colors.grey.shade300),
+          ),
+          child: DropdownButtonHideUnderline(
+            child: DropdownButton<String>(
+              isExpanded: true,
+              value: value,
+              items: items.map((String item) {
+                return DropdownMenuItem(
+                  value: item,
+                  child: Text(item),
+                );
+              }).toList(),
+              onChanged: (String? newValue) {
+                // Implementasi aksi filter di sini
+              },
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  // --- Widget Status Cards ---
+  Widget _buildStatusCards() {
+    return GridView.count(
+      crossAxisCount: 4,
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(), // Non-scrollable grid
+      mainAxisSpacing: 10,
+      crossAxisSpacing: 10,
+      childAspectRatio: 0.85, // Mengatur rasio agar kartu lebih vertikal
+      children: [
+        _statusCard('25', 'Total', Colors.blueGrey),
+        _statusCard('22', 'Hadir', Colors.green),
+        _statusCard('2', 'Terlambat', Colors.orange),
+        _statusCard('1', 'Tidak Hadir', Colors.red),
+      ],
+    );
+  }
+
+  Widget _statusCard(String count, String label, Color color) {
+    return Card(
+      elevation: 1,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text(
+              count,
+              style: TextStyle(
+                fontSize: 22,
+                fontWeight: FontWeight.bold,
+                color: color,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              label,
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // --- Widget Item Presensi Harian ---
+  Widget _buildAttendanceItem(AttendanceRecord record) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12.0),
+      child: Card(
+        elevation: 0.5,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(10),
+          side: BorderSide(color: Colors.grey.shade200),
+        ),
+        margin: EdgeInsets.zero,
+        child: Padding(
+          padding: const EdgeInsets.all(16.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Baris Judul (Tanggal, Ikon, Status Tag)
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  // Ikon Centang (Tahan lama)
+                  Icon(
+                    record.isChecked ? Icons.check_circle : Icons.warning,
+                    color: record.isChecked ? Colors.green : Colors.red,
+                    size: 18,
+                  ),
+                  const SizedBox(width: 8),
+
+                  // Tanggal dan Lokasi
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          record.dateString,
+                          style: const TextStyle(
+                              fontWeight: FontWeight.bold, fontSize: 16),
+                        ),
+                        Text(
+                          record.location,
+                          style:
+                              TextStyle(fontSize: 13, color: Colors.grey[600]),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  // Status Tag
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: record.status == 'Hadir'
+                          ? Colors.green.shade100
+                          : record.status == 'Terlambat'
+                              ? Colors.orange.shade100
+                              : Colors.red.shade100,
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: Text(
+                      record.status,
+                      style: TextStyle(
+                        color: record.status == 'Hadir'
+                            ? Colors.green.shade700
+                            : record.status == 'Terlambat'
+                                ? Colors.orange.shade700
+                                : Colors.red.shade700,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+
+              const Divider(height: 25, color: Color(0xFFEEEEEE)),
+
+              // Baris Detail Presensi (Check In, Check Out, Durasi)
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  _detailColumn('Check In', record.checkIn),
+                  _detailColumn('Check Out', record.checkOut),
+                  _detailColumn('Durasi', record.duration, isDuration: true),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _detailColumn(String label, String value, {bool isDuration = false}) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: TextStyle(fontSize: 13, color: Colors.grey[600]),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          value,
+          style: TextStyle(
+            fontSize: 16,
+            fontWeight: isDuration ? FontWeight.bold : FontWeight.w600,
+            color: isDuration ? Colors.blueAccent : Colors.black87,
+          ),
+        ),
+      ],
+    );
+  }
+}

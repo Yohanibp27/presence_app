@@ -1,0 +1,188 @@
+.modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.6);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 999;
+}
+
+.modal {
+  background: #fff;
+  padding: 25px 30px;
+  border-radius: 12px;
+  width: 95%;
+  max-width: 1100px !important;
+  max-height: 90vh;
+  overflow-y: auto;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+  animation: fadeIn 0.25s ease-in-out;
+}
+
+.modal-title {
+  font-size: 22px;
+  font-weight: 600;
+  margin: 0 0 18px 0;
+  color: #222;
+  text-align: center;
+  border-bottom: 1px solid #ddd;
+  padding-bottom: 12px;
+}
+
+.modal-form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.form-row {
+  display: flex;
+  gap: 20px;
+
+  flex-wrap: nowrap;
+}
+
+.form-column {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.label {
+  font-weight: 500;
+  margin-bottom: 6px;
+  color: #333;
+  font-size: 14px;
+}
+
+.control {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.control input,
+.control select {
+  width: 100%;
+  padding: 9px 12px;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  font-size: 14px;
+  outline: none;
+  transition: border 0.2s;
+}
+
+.control button[type="button"] {
+  background: #f0f0f0;
+  color: #555;
+  padding: 8px 10px;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.button-group {
+  flex-direction: row;
+  justify-content: flex-end;
+  align-items: flex-end;
+  gap: 10px;
+  padding-top: 10px;
+}
+
+.button-group a.button,
+.button-group button {
+  padding: 9px 16px;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+  color: white;
+  transition: background 0.25s;
+}
+
+.is-success {
+  background-color: #48c78e;
+}
+
+.is-success:hover {
+  background-color: #3eb07c;
+}
+
+.is-danger {
+  background-color: #f14668;
+}
+.is-danger:hover {
+  background-color: #d93d5a;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (max-width: 1024px) {
+  .form-row {
+    flex-wrap: wrap;
+  }
+  .form-row > .form-column {
+    flex: 1 1 45%;
+  }
+  .modal {
+    max-width: 800px;
+  }
+}
+@media (max-width: 600px) {
+  .form-row > .form-column {
+    flex: 1 1 100%;
+  }
+  .button-group {
+    justify-content: space-between;
+  }
+}
+
+/* --- 6. ANIMASI ---
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+--- 7. RESPONSIVE 
+@media (max-width: 1024px) {
+  .form-row {
+    flex-wrap: wrap;
+  }
+  .form-row > .form-column {
+    flex: 1 1 48%;
+  }
+  .modal {
+    max-width: 850px;
+  }
+}
+
+@media (max-width: 600px) {
+  .form-row > .form-column {
+    flex: 1 1 100%;
+  }
+  .button-group {
+    justify-content: space-between;
+  }
+} */

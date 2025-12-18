@@ -1,0 +1,1670 @@
+import cron from "node-cron";
+import Attendances from "../models/AttendanceModel.js";
+import Users from "../models/UserModel.js";
+import WorkShift from "../models/WorkShiftModel.js";
+import ShiftAssignment from "../models/ShiftAssignmentModel.js";
+import UserActivity from "../models/UserActivityModel.js";
+
+export const autoAbsentJob = () => {
+  cron.schedule("*/10 * * * *", async () => {
+    console.log("⏰ Menjalankan auto-check presensi...");
+    const now = new Date();
+    const today = now.toISOString().split("T")[0];
+
+    try {
+      const users = await Users.findAll({
+        where: { status: "Aktif" },
+        include: [{ model: WorkShift, as: "workShift" }],
+      });
+
+      await Promise.all(
+        users.map(async (user) => {
+          try {
+            const dayOfWeek = now.getDay();
+
+            if (user.status === "Cuti") {
+              console.log(`🏖️ User ${user.id} cuti, dilewati.`);
+              return;
+            }
+
+            // ===== SKIP NON-AKTIF SHIFT HARI LIBUR =====
+            if (user.employmentType !== "Shift") {
+              if (dayOfWeek === 0 || dayOfWeek === 6) {
+                console.log(`📅 ${user.id} non-shift libur, presensi dilewati`);
+                return;
+              }
+            }
+
+            // ===== CEK USER SHIFT: ADA SHIFT ASSIGNMENT HARI INI? =====
+            if (user.employmentType === "Shift") {
+              const shiftAssignment = await ShiftAssignment.findOne({
+                where: { userId: user.id, date: today },
+                include: [{ model: WorkShift, as: "workShift" }],
+              });
+
+              if (!shiftAssignment) {
+                console.log(
+                  `📌 User ${user.id} tidak punya shift hari ini, dilewati.`
+                );
+                return;
+              }
+
+              // replace workShift user to shift assignment shift
+              user.workShift = shiftAssignment.workShift;
+            }
+
+            // ===== CEK JIKA SUDAH ADA PRESENSI =====
+            const existing = await Attendances.findOne({
+              where: { userId: user.id, date: today },
+            });
+
+            // simpan existing attendance untuk pengecekan tidak check-out
+            const attendanceToday = existing;
+
+            const [sh, sm] = user.workShift.startTime.split(":").map(Number);
+            const [eh, em] = user.workShift.endTime.split(":").map(Number);
+
+            const shiftStart = new Date();
+            shiftStart.setHours(sh, sm, 0, 0);
+
+            const shiftEnd = new Date();
+            shiftEnd.setHours(eh, em, 0, 0);
+
+            if (shiftEnd <= shiftStart)
+              shiftEnd.setDate(shiftEnd.getDate() + 1);
+
+            const diffMinutes = (now - shiftEnd) / 60000;
+
+            // Shift malam 23:00 - 07:00
+            const isNightShift = user.workShift.startTime === "23:00";
+            if (isNightShift) {
+              const afterMorningCutoff =
+                now.getHours() > 7 ||
+                (now.getHours() === 7 && now.getMinutes() >= 10);
+
+              if (!afterMorningCutoff) {
+                console.log(
+                  `🌙 Shift malam user ${user.id} masih berlangsung (23:00 - 07:00).`
+                );
+                return;
+              }
+            }
+
+            // ===== CREATE "TIDAK HADIR" + ACTIVITY (TIDAK CHECK IN) =====
+            if (!existing && diffMinutes >= 10) {
+              await Attendances.create({
+                userId: user.id,
+                date: today,
+                attendanceStatus: "Tidak Hadir",
+                notes: "Tidak melakukan presensi selama jam kerja",
+              });
+
+              console.log(`🚫 User ${user.id} otomatis ditandai Tidak Hadir.`);
+
+              await UserActivity.create({
+                userId: user.id,
+                type: "checkin_missed",
+                referenceId: null,
+                description: `Anda tidak melakukan check-in pada tanggal ${today}`,
+                isRead: false,
+              });
+            }
+
+            // CEK TIDAK MELAKUKAN CHECK OUT
+            if (
+              attendanceToday &&
+              attendanceToday.checkInTime &&
+              !attendanceToday.checkOutTime
+            ) {
+              const nowMinutes = now.getHours() * 60 + now.getMinutes();
+              const endMinutes = eh * 60 + em;
+
+              const shiftOverMidnight =
+                user.workShift.startTime > user.workShift.endTime;
+
+              let isLateForCheckout = false;
+
+              if (shiftOverMidnight) {
+                // Shift malam → maksimal check-out jam 07:10
+                if (
+                  now.getHours() > 7 ||
+                  (now.getHours() === 7 && now.getMinutes() >= 10)
+                ) {
+                  isLateForCheckout = true;
+                }
+              } else {
+                // Shift normal → 30 menit setelah jam selesai
+                if (nowMinutes >= endMinutes + 30) {
+                  isLateForCheckout = true;
+                }
+              }
+
+              if (isLateForCheckout) {
+                await attendanceToday.update({
+                  attendanceStatus: "Tidak Hadir",
+                  notes: "Tidak melakukan check-out hingga jam kerja berakhir",
+                });
+
+                await UserActivity.create({
+                  userId: user.id,
+                  type: "checkout_missed",
+                  referenceId: attendanceToday.id,
+                  description: `Anda tidak melakukan check-out pada tanggal ${today}`,
+                  isRead: false,
+                });
+
+                console.log(`⚠️ User ${user.id} ditandai tidak check-out.`);
+              }
+            }
+
+            // ===== END USER PROCESS =====
+          } catch (errUser) {
+            console.error(
+              `❌ Gagal memproses user ${user.id}:`,
+              errUser.message
+            );
+          }
+        })
+      );
+
+      console.log("✅ Auto-check presensi selesai.");
+    } catch (error) {
+      console.error("Gagal menjalankan auto-check presensi:", error.message);
+    }
+  });
+};
+
+import { Op } from "sequelize";
+import Attendances from "../models/AttendanceModel.js";
+import Users from "../models/UserModel.js";
+import Position from "../models/PositionModel.js";
+import Department from "../models/DepartmentModel.js";
+import Division from "../models/DivisionModel.js";
+import Role from "../models/RoleModel.js";
+import WorkShift from "../models/WorkShiftModel.js";
+import Profession from "../models/ProfessionModel.js";
+import ShiftAssignment from "../models/ShiftAssignmentModel.js";
+import UserActivity from "../models/UserActivityModel.js";
+
+export const getAttendances = async (req, res) => {
+  try {
+    let response;
+    if (["Admin", "Supervisor", "Manager", "Super Admin"].includes(req.role)) {
+      response = await Attendances.findAll({
+        attributes: [
+          "id",
+          "date",
+          "checkIn",
+          "checkOut",
+          "checkInLocation",
+          "checkOutLocation",
+          "attendanceStatus",
+          "notes",
+        ],
+        include: [
+          {
+            model: Users,
+            attributes: ["id", "firstName", "middleName", "nip", "email"],
+            include: [
+              {
+                model: Position,
+                attributes: ["id", "name"],
+                include: [
+                  {
+                    model: Division,
+                    attributes: ["id", "name"],
+                    include: [
+                      {
+                        model: Department,
+                        attributes: ["id", "name"],
+                      },
+                    ],
+                  },
+                ],
+              },
+              {
+                model: Profession,
+                attributes: ["id", "name"],
+              },
+              {
+                model: WorkShift,
+                attributes: ["id", "name", "startTime", "endTime"],
+              },
+              {
+                model: Role,
+              },
+            ],
+          },
+        ],
+        order: [["date", "ASC"]],
+      });
+    } else {
+      // hanya menampilkan data absensi user yang sedang login
+      response = await Attendances.findAll({
+        attributes: [
+          "id",
+          "date",
+          "checkIn",
+          "checkOut",
+          "checkInLocation",
+          "checkOutLocation",
+          "attendanceStatus",
+          "notes",
+        ],
+        where: {
+          userId: req.userId,
+        },
+      });
+    }
+    res
+      .status(200)
+      .json({ message: "Berhasil menampilkan data absensi", data: response });
+  } catch (e) {
+    console.log(e);
+    res
+      .status(500)
+      .json({ message: "Gagal mengambil data absensi", error: e.message });
+  }
+};
+
+export const getAttendanceById = async (req, res) => {
+  try {
+    const attend = await Attendances.findOne({
+      where: {
+        id: req.params.id,
+      },
+      include: [
+        {
+          model: Users,
+          attributes: [
+            "id",
+            "firstName",
+            "middleName",
+            "lastName",
+            "nip",
+            "email",
+          ],
+          include: [
+            {
+              model: Position,
+              attributes: ["id", "name"],
+              include: [
+                {
+                  model: Division,
+                  attributes: ["id", "name"],
+                  include: [
+                    {
+                      model: Department,
+                      attributes: ["id", "name"],
+                    },
+                  ],
+                },
+              ],
+            },
+            {
+              model: Profession,
+              attributes: ["id", "name"],
+            },
+            {
+              model: WorkShift,
+              attributes: ["id", "name", "startTime", "endTime"],
+            },
+            {
+              model: Role,
+              attributes: ["id", "name"],
+            },
+          ],
+        },
+      ],
+    });
+
+    if (!attend)
+      return res.status(404).json({ message: "Data absensi tidak ditemukan" });
+
+    if (
+      req.role === "Admin" ||
+      req.role === "Super Admin" ||
+      req.role === "Supervisor" ||
+      req.role === "Manager" ||
+      attend.userId === req.userId
+    ) {
+      res.status(200).json({
+        message: "Berhasil menampilkan data absensi by id",
+        data: attend,
+      });
+    } else {
+      res.status(403).json({
+        message: "Forbidden",
+      });
+    }
+  } catch (e) {
+    console.log(e);
+    res.status(500).json({ message: e.message });
+  }
+};
+
+export const createAttendance = async (req, res) => {
+  try {
+    const userId = req.user?.id || req.body.userId;
+    const { checkInLocation, checkOutLocation } = req.body;
+
+    if (!checkInLocation && !checkOutLocation) {
+      return res.status(400).json({ message: "Lokasi presensi wajib diisi!" });
+    }
+
+    const user = await Users.findOne({
+      where: { id: userId },
+      include: [{ model: WorkShift, as: "workShift" }],
+    });
+
+    if (!user) {
+      return res.status(404).json({ message: "User tidak ditemukan!" });
+    } else if (!user.workShift) {
+      return res.status(404).json({ message: "WorkShift tidak ditemukan!" });
+    }
+
+    // CEK STATUS AKUN USER
+    if (user.status === "Nonaktif") {
+      return res.status(403).json({
+        message:
+          "Akun Anda tidak aktif. Hubungi tim TI untuk mengaktifkan kembali",
+      });
+    } else if (user.status === "Cuti") {
+      return res.status(403).json({
+        message: "Anda sedang dalam masa cuti",
+      });
+    }
+    let now = new Date();
+    let date = now.toISOString().split("T")[0];
+    const dayOfWeek = now.getDay();
+
+    // VALIDASI USER SHIFT
+    let shiftStart, shiftEnd;
+    if (user.employmentType === "Shift") {
+      const shiftAssignments = await ShiftAssignment.findOne({
+        where: { userId, date },
+        include: [{ model: WorkShift, as: "workShift" }],
+      });
+
+      if (!shiftAssignments || !shiftAssignments.workShift) {
+        return res
+          .status(404)
+          .json({ message: "Tidak ada jadwal shift hari ini" });
+      }
+      const shift = shiftAssignments.workShift;
+      const [sh, sm] = shift.startTime.split(":").map(Number);
+      const [eh, em] = shift.endTime.split(":").map(Number);
+
+      shiftStart = new Date(now);
+      shiftStart.setHours(sh, sm, 0, 0);
+
+      shiftEnd = new Date(now);
+      shiftEnd.setHours(eh, em, 0, 0);
+
+      // shift malam
+      if (shiftEnd < shiftStart) shiftEnd.setDate(shiftEnd.getDate() + 1);
+
+      // Jika sekarang lewat tengah malam tapi masih dalam shift malam, maka tanggal presensi tetap dianggap tanggal MULAI shift (hari sebelumnya)
+      if (now < shiftEnd && now.getHours() < 7 && sh >= 23) {
+        const prev = new Date(now);
+        prev.setDate(prev.getDate() - 1);
+        date = prev.toISOString().split("T")[0];
+      }
+    } else {
+      if (dayOfWeek === 0 || dayOfWeek === 6) {
+        return res.status(200).json({ message: "Hari ini libur" });
+      }
+      shiftStart = new Date(now);
+      shiftStart.setHours(7, 0, 0, 0);
+
+      shiftEnd = new Date(now);
+      shiftEnd.setHours(15, 0, 0, 0);
+    }
+
+    const earlyBound = new Date(shiftStart.getTime() - 60 * 60000); // 1H sebelum
+    const toleranceBound = new Date(shiftStart.getTime() + 15 * 60000); // +15m
+    const timeNow = now.getTime();
+
+    // Cek apakah sudah presensi hari ini
+    const existing = await Attendances.findOne({ where: { userId, date } });
+
+    // ========== CASE 1: Sudah presensi masuk ==========
+    if (existing && existing.checkIn && !existing.checkOut) {
+      if (timeNow < shiftEnd.getTime()) {
+        return res
+          .status(400)
+          .json({ message: "Belum waktunya presensi pulang!" });
+      }
+
+      existing.checkOut = now.toTimeString().slice(0, 8);
+      existing.checkOutLocation = checkOutLocation || null;
+      await existing.save();
+
+      await UserActivity.create({
+        userId,
+        type: "checkout_success",
+        description: "Presensi pulang berhasil",
+      });
+
+      return res.status(200).json({
+        message: "Presensi pulang berhasil!",
+        data: existing,
+      });
+    }
+
+    // ========== CASE 2: Sudah presensi masuk & keluar ==========
+    if (existing && existing.checkOut) {
+      return res.status(400).json({
+        message: "Terima kasih sudah melakukan presensi hari ini!",
+      });
+    }
+
+    // ========== CASE 3: Belum ada presensi sama sekali ==========
+    if (!existing) {
+      if (timeNow > shiftEnd.getTime()) {
+        // ⚙️ diproses cron job harian
+        const absen = await Attendances.create({
+          userId,
+          date,
+          checkIn: null,
+          checkInLocation: null,
+          checkOut: null,
+          checkOutLocation: null,
+          attendanceStatus: "Tidak Hadir",
+          notes: "Tidak melakukan presensi selama jam kerja",
+        });
+
+        return res.status(200).json({
+          message:
+            "Jam kerja telah berakhir. Status otomatis: Tidak Hadir (akan diperbarui oleh sistem harian)",
+          data: absen,
+        });
+      }
+
+      // Jika presensi terlalu awal
+      if (timeNow < earlyBound.getTime()) {
+        return res.status(400).json({
+          message: "Presensi terlalu awal. Belum boleh presensi!",
+        });
+      }
+
+      // Jika presensi dalam jam kerja
+      let status = "Hadir";
+      if (timeNow > toleranceBound.getTime()) status = "Terlambat";
+
+      const attendance = await Attendances.create({
+        userId,
+        date,
+        checkIn: now.toTimeString().slice(0, 8),
+        checkInLocation: checkInLocation || null,
+        checkOut: null,
+        checkOutLocation: null,
+        attendanceStatus: status,
+        notes: "",
+      });
+
+      await UserActivity.create({
+        userId,
+        type: status === "Hadir" ? "checkin_success" : "checkin_late",
+        description:
+          status === "Hadir"
+            ? "Presensi masuk berhasil"
+            : "Presensi Anda terlambat",
+      });
+
+      return res.status(201).json({
+        message: `Presensi ${status === "Hadir" ? "berhasil" : status}`,
+        data: attendance,
+      });
+    }
+    // ========== CASE 4: Sudah ada presensi tapi status "Tidak Hadir" ==========
+    if (existing && existing.attendanceStatus === "Tidak Hadir") {
+      return res.status(400).json({
+        message: "Jam kerja telah berakhir. Status Anda: Tidak Hadir",
+      });
+    }
+
+    console.log("Server time now:", now.toISOString());
+    console.log("timeNow:", timeNow, "shiftEnd:", shiftEnd.getTime());
+
+    console.log("BUG Server time now:", now.toISOString());
+    console.log("BUG Local date:", date);
+    console.log("BUG timeNow:", timeNow, "shiftEnd:", shiftEnd.getTime());
+
+    // ========== Default fallback ==========
+    return res
+      .status(400)
+      .json({ message: "Terjadi kondisi tidak terduga saat presensi!" });
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({
+      message: "Terjadi kesalahan pada server",
+      error: error.message,
+    });
+  }
+};
+
+
+export const updateAttendance = async (req, res) => {
+  const { id } = req.params;
+  const {
+    date,
+    checkIn,
+    checkOut,
+    checkInLocation,
+    checkOutLocation,
+    attendanceStatus,
+    notes,
+  } = req.body;
+
+  // Hanya admin, super admin, atau supervisor yang bisa update
+  if (
+    req.role !== "Admin" &&
+    req.role !== "Super Admin" &&
+    req.role !== "Supervisor" &&
+    req.role !== "Manager"
+  ) {
+    return res.status(403).json({
+      message: "Forbidden",
+    });
+  }
+
+  try {
+    const attendance = await Attendances.findOne({ where: { id: id } });
+    if (!attendance) {
+      return res.status(404).json({ message: "Data absensi tidak ditemukan" });
+    }
+
+    await Attendances.update(
+      {
+        date,
+        checkIn,
+        checkOut,
+        checkInLocation,
+        checkOutLocation,
+        attendanceStatus,
+        notes,
+      },
+      { where: { id: id } }
+    );
+
+    const updatedAttendance = await Attendances.findOne({
+      where: { id: id },
+      include: [
+        {
+          model: Users,
+          attributes: ["middleName", "nip", "positionId", "email", "roleId"],
+        },
+      ],
+    });
+
+    res.status(200).json({
+      message: "Berhasil mengubah data absensi",
+      data: updatedAttendance,
+    });
+  } catch (e) {
+    console.error(e);
+    res
+      .status(500)
+      .json({ message: "Gagal mengubah data absensi", error: e.message });
+  }
+};
+
+export const deleteAttendance = async (req, res) => {
+  const { id } = req.params;
+
+  // Hanya admin, super admin, atau supervisor yang bisa menghapus
+  if (
+    req.role !== "Admin" &&
+    req.role !== "Super Admin" &&
+    req.role !== "Supervisor" &&
+    req.role !== "Manager"
+  ) {
+    return res.status(403).json({
+      message: "Forbidden",
+    });
+  }
+
+  try {
+    const attendance = await Attendances.findOne({ where: { id: id } });
+    if (!attendance) {
+      return res.status(404).json({ message: "Data absensi tidak ditemukan" });
+    }
+
+    await Attendances.destroy({ where: { id: id } });
+    res.status(200).json({ message: "Berhasil menghapus data absensi" });
+  } catch (e) {
+    console.error(e);
+    res
+      .status(500)
+      .json({ message: "Gagal menghapus data absensi", error: e.message });
+  }
+};
+
+export const getAttendanceByNipOrName = async (req, res) => {
+  const { q } = req.query;
+  if (!q)
+    return res.status(400).json({ message: "Query pencarian diperlukan" });
+
+  const query = q.trim();
+
+  try {
+    const attendance = await Attendances.findAll({
+      include: [
+        {
+          model: Users,
+          required: true,
+          attributes: ["nip", "firstName", "middleName", "lastName"],
+          where: {
+            [Op.or]: [
+              { nip: { [Op.like]: `%${query}%` } },
+              { firstName: { [Op.like]: `%${query}%` } },
+              { middleName: { [Op.like]: `%${query}%` } },
+              { lastName: { [Op.like]: `%${query}%` } },
+            ],
+          },
+        },
+      ],
+      order: [["date", "ASC"]],
+    });
+
+    if (!attendance.length) {
+      return res.status(404).json({ message: "Data absensi tidak ditemukan" });
+    }
+
+    res.status(200).json({
+      message: "Berhasil menampilkan data absensi",
+      data: attendance,
+    });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({
+      message: "Gagal menampilkan data absensi",
+      error: error.message,
+    });
+  }
+};
+
+
+
+import 'dart:convert';
+import 'package:dio/dio.dart';
+import 'package:http/http.dart' as http;
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:intl/intl.dart';
+import '../models/user_activity.dart';
+
+final dio = Dio();
+
+class AuthService {
+  final storage = const FlutterSecureStorage();
+  final String localIp = "http://192.168.1.6:3000"; // ip laptop
+  final String emulatorIp = "http://10.0.2.2:3000"; // ip emulators
+  final String baseUrl =
+      "http://192.168.1.6:3000"; // untuk emulator Android ganti localhost
+
+  // SCAN QR CODE PRESENSI
+  Future<Map<String, dynamic>> submitAttendance(String qrData, String location,
+      String employmentType, List<dynamic> shiftAssignments) async {
+    try {
+      print("🔹 QR scanned: $qrData");
+      print("📍 Location: $location");
+
+      final token = await storage.read(key: 'token');
+      if (token == null) {
+        return {
+          "success": false,
+          "message": "Token tidak ditemukan, silakan login ulang"
+        };
+      }
+      // Ambil userId dari QR
+      final uri = Uri.tryParse(qrData);
+      final userId = uri?.queryParameters['userId'];
+      if (userId == null) {
+        return {"success": false, "message": "QR Code tidak valid"};
+      }
+
+      final now = DateTime.now();
+      final today = DateFormat('yyyy-MM-dd').format(now);
+
+      // Validasi untuk user Shift: Cek apakah ada shift hari ini
+      if (employmentType == "Shift") {
+        if (shiftAssignments.isEmpty) {
+          return {
+            "success": false,
+            "message": "Tidak ada jadwal shift yang tersedia"
+          };
+        }
+        bool hasShiftToday =
+            shiftAssignments.any((shift) => shift['date'] == today);
+        if (!hasShiftToday) {
+          return {
+            "success": false,
+            "message": "Tidak ada jadwal shift hari ini"
+          };
+        }
+      }
+
+      // Cek apakah sudah presensi hari ini
+      final historyResponse = await http.get(
+        Uri.parse('$baseUrl/attendances/user/$userId'),
+        headers: {'Authorization': 'Bearer $token'},
+      );
+
+      bool alreadyCheckedIn = false;
+      if (historyResponse.statusCode == 200) {
+        final List<dynamic> data = jsonDecode(historyResponse.body);
+        alreadyCheckedIn = data
+            .any((item) => item['date'] == today && item['checkIn'] != null);
+      }
+
+      // Body request
+      Map<String, dynamic> body = {'userId': userId};
+
+      if (alreadyCheckedIn) {
+        body['checkOutLocation'] = location;
+      } else {
+        body['checkInLocation'] = location;
+      }
+
+      // Kirim ke backend
+      final response = await http.post(
+        Uri.parse('$baseUrl/attendances'),
+        headers: {
+          'Authorization': 'Bearer $token',
+          'Content-Type': 'application/json',
+        },
+        body: jsonEncode(body),
+      );
+
+      print("📡 STATUS: ${response.statusCode}");
+      print("📦 BODY: ${response.body}");
+
+      final responseData = jsonDecode(response.body);
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        return {
+          "success": true,
+          "message": responseData['message'] ?? 'Presensi berhasil',
+        };
+      } else {
+        return {
+          "success": false,
+          "message": responseData['message'] ?? 'Gagal melakukan presensi',
+        };
+      }
+    } catch (e) {
+      print("Error presensi: $e");
+      return {"success": false, "message": "Terjadi kesalahan: $e"};
+    }
+  }
+
+  // LIST PRESENSI
+  Future<List<dynamic>> getMyAttendances(String nip) async {
+    String? token = await storage.read(key: "token");
+    if (token == null) {
+      print("ATTENDANCE FAIL: No token stored.");
+      return [];
+    }
+
+    try {
+      final response = await http.get(
+        Uri.parse("$baseUrl/attendances/search?q=$nip"),
+        headers: {
+          "Authorization": "Bearer $token",
+          "Content-Type": "application/json"
+        },
+      );
+      print("ATTENDANCE RESPONSE STATUS: ${response.statusCode}");
+      print("ATTENDANCE RESPONSE BODY: ${response.body}");
+
+      if (response.statusCode == 200) {
+        final Map<String, dynamic> result = jsonDecode(response.body);
+        return result['data'] ?? [];
+      } else {
+        print("Failed to fetch attendance: ${response.body}");
+        return [];
+      }
+    } catch (e) {
+      print("Error fetching attendance: $e");
+      return [];
+    }
+  }
+
+
+
+import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+import 'package:intl/date_symbol_data_local.dart';
+import '../services/auth_service.dart';
+import 'auth/login_page.dart';
+import '../utils/qr_scanner_page.dart';
+import '../utils/mainNavigation_page.dart';
+import 'package:collection/collection.dart';
+
+class AttendanceRecord {
+  final DateTime date;
+  final String checkIn;
+  final String checkOut;
+  final String status;
+  final String? checkInLocation;
+  final String? checkOutLocation;
+  final String? notes;
+
+  AttendanceRecord({
+    required this.date,
+    required this.checkIn,
+    required this.checkOut,
+    required this.status,
+    this.checkInLocation,
+    this.checkOutLocation,
+    this.notes,
+  });
+}
+
+class DashboardPage extends StatefulWidget {
+  const DashboardPage({super.key});
+
+  @override
+  State<DashboardPage> createState() => _DashboardPageState();
+}
+
+class _DashboardPageState extends State<DashboardPage> {
+  final AuthService authService = AuthService();
+
+  List<AttendanceRecord> attendanceHistory = [];
+  List<Map<String, dynamic>> workSchedules = [];
+  List<Map<String, dynamic>>? workShiftData;
+  Map<String, dynamic>? workShift;
+
+  String userName = "Pengguna";
+  String userEmail = "-";
+  bool isLoading = true;
+
+  String? checkInTime;
+  String? checkOutTime;
+  String? userStatus;
+  bool hasCheckedIn = false;
+  bool hasCheckedOut = false;
+  bool isAfterShift = false;
+  String? employmentType;
+
+  // HANDLE BUTTON PRESENSI
+  bool get isButtonDisabled {
+    final now = DateTime.now();
+    final todayStr = DateFormat('yyyy-MM-dd').format(now);
+
+    print("CHECK IN: $hasCheckedIn | CHECK OUT: $hasCheckedOut");
+    print("workShiftData: $workShiftData");
+    print("today: $todayStr");
+
+    // 0. Status akun nonaktif atau cuti → selalu disable
+    if (userStatus == "Nonaktif" || userStatus == "Cuti") return true;
+
+    // 1. Sudah check-in & check-out → disable total
+    if (hasCheckedIn && hasCheckedOut) return true;
+
+    // 2. Tentukan apakah user bertipe Shift
+    final isShiftUser = (workShiftData != null && workShiftData!.isNotEmpty) ||
+        (workShift != null &&
+            (workShift!['id'] != null) &&
+            (employmentType == "Shift"));
+
+    // Jika employmentType == "Shift" tapi tidak ada shiftAssignments hari ini -> disable
+    if (employmentType == "Shift") {
+      bool hasShiftToday = workShiftData != null &&
+          workShiftData!.any((s) => s['date'] == todayStr);
+      if (!hasShiftToday)
+        return true; // backend: tidak ada jadwal shift hari ini
+    }
+
+    DateTime shiftStart;
+    DateTime shiftEnd;
+
+    if (isShiftUser && workShiftData != null && workShiftData!.isNotEmpty) {
+      // // pakai shiftAssignments hari ini (shift user)
+      // final todayShift = workShiftData!.firstWhereOrNull(
+      //   (s) => s['date'] == todayStr,
+      // );
+
+      /// --- HANDLE SHIFT MALAM ---
+      String activeShiftDate = todayStr;
+
+      if (workShiftData != null && workShiftData!.isNotEmpty) {
+        final rawShift = workShiftData!.first;
+
+        final parts = (rawShift['time'] as String).split(' - ');
+        final s = parts[0].split(':');
+
+        int startHour = int.parse(s[0]);
+
+        // Jika shift malam (start >= 23) dan sekarang < 07:00 → pakai tanggal kemarin
+        if (startHour >= 23 && now.hour < 7) {
+          final yesterday = now.subtract(const Duration(days: 1));
+          activeShiftDate = DateFormat('yyyy-MM-dd').format(yesterday);
+        }
+      }
+
+      /// Cari shift berdasarkan tanggal AKTIF
+      final todayShift = workShiftData!.firstWhereOrNull(
+        (s) => s['date'] == activeShiftDate,
+      );
+
+      if (todayShift == null) {
+        return true; // Tidak ada shift hari ini → disable tombol
+      }
+
+      final parts = (todayShift['time'] as String).split(' - ');
+      final s = parts[0].split(':');
+      final e = parts[1].split(':');
+
+      shiftStart = DateTime(
+          now.year, now.month, now.day, int.parse(s[0]), int.parse(s[1]));
+      shiftEnd = DateTime(
+          now.year, now.month, now.day, int.parse(e[0]), int.parse(e[1]));
+      if (shiftEnd.isBefore(shiftStart))
+        shiftEnd = shiftEnd.add(const Duration(days: 1));
+    } else {
+      // NON-SHIFT atau fallback pakai workShift default dari profile
+      if (workShift == null) return true; // ga ada data shift sama sekali
+      final s = (workShift!['startTime'] ?? '07:00').toString().split(':');
+      final e = (workShift!['endTime'] ?? '15:00').toString().split(':');
+
+      shiftStart = DateTime(
+          now.year, now.month, now.day, int.parse(s[0]), int.parse(s[1]));
+      shiftEnd = DateTime(
+          now.year, now.month, now.day, int.parse(e[0]), int.parse(e[1]));
+      if (shiftEnd.isBefore(shiftStart))
+        shiftEnd = shiftEnd.add(const Duration(days: 1));
+    }
+
+    // EARLY BOUND: 1 jam sebelum shiftStart
+    final earlyBound = shiftStart.subtract(const Duration(hours: 1));
+    final toleranceBound = shiftStart.add(const Duration(minutes: 15));
+
+    // RULES
+    // Jika sekarang sebelum earlyBound -> disable
+    if (now.isBefore(earlyBound)) return true;
+
+    // Belum check-in => tombol masuk aktif antara earlyBound .. shiftEnd
+    if (!hasCheckedIn) {
+      if (now.isAfter(earlyBound) && now.isBefore(shiftEnd)) return false;
+      return true;
+    }
+
+    // Sudah check-in tapi belum check-out => tombol pulang aktif HANYA setelah shiftEnd
+    if (hasCheckedIn && !hasCheckedOut) {
+      if (now.isAfter(shiftEnd)) return false;
+      return true;
+    }
+
+    // Default
+    return true;
+  }
+
+  bool get isAfterShiftPadding {
+    final now = DateTime.now();
+    DateTime shiftEnd;
+    final todayStr = DateFormat('yyyy-MM-dd').format(now);
+
+    // hitung shiftEnd persis seperti di isButtonDisabled
+    if (workShiftData != null && workShiftData!.isNotEmpty) {
+      final todayShift = workShiftData!.firstWhereOrNull(
+        (s) => s['date'] == todayStr,
+      );
+      if (todayShift != null) {
+        final e = (todayShift['time'] as String).split(' - ')[1].split(':');
+        shiftEnd = DateTime(
+            now.year, now.month, now.day, int.parse(e[0]), int.parse(e[1]));
+        if (shiftEnd.isBefore(now))
+          shiftEnd = shiftEnd.add(const Duration(days: 1));
+      } else {
+        return false;
+      }
+    } else {
+      return false;
+    }
+
+    return now.isAfter(shiftEnd) && hasCheckedIn && hasCheckedOut;
+  }
+ final int currentMonth = DateTime.now().month;
+  final int currentYear = DateTime.now().year;
+
+  // HITUNG REKAP KEHADIRAN USER SESUAI BULAN INI
+  int get totalPresent => attendanceHistory
+      .where((e) =>
+          e.status.toLowerCase() == 'hadir' &&
+          e.date.month == currentMonth &&
+          e.date.year == currentYear)
+      .length;
+  int get totalAbsent => attendanceHistory
+      .where((e) =>
+          e.status.toLowerCase() == 'tidak hadir' &&
+          e.date.month == currentMonth &&
+          e.date.year == currentYear)
+      .length;
+  int get totalLate => attendanceHistory
+      .where((e) =>
+          e.status.toLowerCase() == 'terlambat' &&
+          e.date.month == currentMonth &&
+          e.date.year == currentYear)
+      .length;
+  int get totalSickOrPermission => attendanceHistory
+      .where((e) =>
+          (e.status.toLowerCase() == 'izin' ||
+              e.status.toLowerCase() == 'sakit') &&
+          e.date.month == currentMonth &&
+          e.date.year == currentYear)
+      .length;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadProfile();
+    _loadAttendanceHistory();
+    _loadUserStatus();
+    _loadWorkSchedules();
+    initializeDateFormatting('id_ID', null);
+  }
+
+  void _loadProfile() async {
+    try {
+      final data = await authService.getProfile();
+      final userData = data?['data'] ?? data ?? {};
+      print("Response profile: $data"); // debug
+      print("User Data: $userData");
+
+      setState(() {
+        final nameParts = <String>[];
+        final firstName = userData['firstName'] as String?;
+        final middleName = userData['middleName'] as String?;
+
+        if (firstName?.isNotEmpty == true) {
+          nameParts.add(firstName!);
+        }
+        if (middleName?.isNotEmpty == true) {
+          nameParts.add(middleName!);
+        }
+
+        String combinedName = nameParts.join(' ');
+        userName = (combinedName.isNotEmpty) ? combinedName : "Pengguna";
+
+        userEmail = userData['email'] ?? "-";
+        isLoading = false;
+      });
+    } catch (e) {
+      print("Error loading profile: $e");
+      setState(() {
+        userName = "Pengguna";
+        userEmail = "-";
+        isLoading = false;
+      });
+    }
+  }
+
+  Future<void> _loadAttendanceHistory() async {
+    try {
+      final profile = await authService.getProfile();
+      final nip = profile?['data']?['nip']?.toString().trim() ?? '';
+      if (nip.isEmpty) return;
+      print("INFOOOOO : $nip");
+
+      final response = await authService.getMyAttendances(nip);
+      print("RAW RESPONSEEEEEEEEEEEEEEE: $response");
+      final List<dynamic> attendanceList = response;
+      print("Raw attendanceList: $attendanceList");
+
+      // ambil jadwal shift user
+      final workShift = profile?['data']?['workShift'];
+      final now = DateTime.now();
+      final todayStr = DateFormat('yyyy-MM-dd').format(now);
+      DateTime referenceDate = now;
+
+      // 🕐 deteksi shift malam (lintas tanggal)
+      if (workShift != null) {
+        final startTimeStr = workShift['startTime'] ?? '00:00';
+        final endTimeStr = workShift['endTime'] ?? '00:00';
+
+        final startParts = startTimeStr.split(':');
+        final endParts = endTimeStr.split(':');
+        final startHour = int.parse(startParts[0]);
+        final endHour = int.parse(endParts[0]);
+
+        // Jika shift dimulai malam dan berakhir pagi (contoh: 23:00-07:00)
+        final isNightShift = startHour > endHour;
+
+        if (isNightShift) {
+          final shiftStart = DateTime(now.year, now.month, now.day, startHour,
+              int.parse(startParts[1]));
+          final shiftEnd = shiftStart
+              .add(const Duration(hours: 8)); // kira-kira durasi shift 8 jam
+
+          // Jika waktu sekarang masih di bawah jam 07:00 → hitung hari kemarin sebagai referensi
+          if (now.hour < endHour) {
+            referenceDate = now.subtract(const Duration(days: 1));
+          }
+
+          // Tentukan apakah sudah melewati waktu selesai shift
+          isAfterShift = now.isAfter(shiftEnd);
+        } else {
+          // Shift normal (tidak lintas tanggal)
+          final endTime = DateTime(
+              now.year, now.month, now.day, endHour, int.parse(endParts[1]));
+          isAfterShift = now.isAfter(endTime);
+        }
+      }
+
+      // 🔍 ambil data presensi berdasarkan tanggal referensi
+      final referenceStr = DateFormat('yyyy-MM-dd').format(referenceDate);
+      final todayData = attendanceList.firstWhere(
+        (item) => item['date'] == referenceStr,
+        orElse: () => {},
+      );
+
+      // mapping record
+      final records = attendanceList
+          .map((item) => AttendanceRecord(
+                date: DateTime.tryParse(item['date'] ?? '') ?? DateTime.now(),
+                checkIn: item['checkIn'] ?? '--:--',
+                checkOut: item['checkOut'] ?? '--:--',
+                status: item['attendanceStatus'] ?? 'Hadir',
+                checkInLocation: item['checkInLocation'],
+                checkOutLocation: item['checkOutLocation'],
+                notes: item['notes'],
+              ))
+          .toList()
+        ..sort((a, b) => b.date.compareTo(a.date));
+      print("Mapped records: $records");
+
+      setState(() {
+        attendanceHistory = records;
+        if (todayData.isNotEmpty) {
+          checkInTime = todayData['checkIn'];
+          checkOutTime = todayData['checkOut'];
+          hasCheckedIn = checkInTime != null && checkInTime != '--:--';
+          hasCheckedOut = checkOutTime != null && checkOutTime != '--:--';
+        } else {
+          hasCheckedIn = false;
+          hasCheckedOut = false;
+        }
+        isLoading = false;
+      });
+    } catch (e) {
+      print("Error loading attendance: $e");
+      setState(() => isLoading = false);
+    }
+  }
+
+  Future<void> _loadUserStatus() async {
+    final status = await authService.storage.read(key: "status");
+    setState(() {
+      userStatus = status;
+    });
+  }
+
+  // HANDLE LOG OUT
+  void _logout() async {
+    await authService.logout();
+    if (mounted) {
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (context) => const LoginPage()),
+      );
+    }
+  }
+
+  Future<void> _handleAttendance() async {
+    if (userStatus == "Nonaktif") {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text("Akun nonaktif, tidak dapat melakukan presensi."),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    } else if (userStatus == "Cuti") {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content:
+              Text("Akun sedang cuti, fitur scan dinonaktifkan sementara."),
+          backgroundColor: Colors.orange,
+        ),
+      );
+      return;
+    }
+
+    // KALAU AKUN AKTIF
+    final result = await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (context) => const QrScannerPage()),
+    );
+if (result != null && result is Map) {
+      setState(() {
+        if (!hasCheckedIn) {
+          checkInTime = result['checkInTime'];
+          hasCheckedIn = true;
+        } else if (!hasCheckedOut) {
+          checkOutTime = result['checkOutTime'];
+          hasCheckedOut = true;
+        }
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text("Presensi berhasil!"),
+          backgroundColor: Colors.green,
+          duration: Duration(seconds: 2),
+        ),
+      );
+    }
+  }
+
+  Future<void> _loadWorkSchedules() async {
+    try {
+      final profileData = await authService.getProfile();
+      if (profileData == null) return;
+
+      // Untuk Shift User
+      final shiftAssignments = profileData['data']['shiftAssignments'];
+      final mappedShifts = (shiftAssignments as List?)?.map((s) {
+        final workShift = s['workShift'];
+        final startTime = workShift?['startTime'] ?? '--:--';
+        final endTime = workShift?['endTime'] ?? '--:--';
+        final name = workShift?['name'] ?? '-';
+        return {
+          'id': workShift?['id'],
+          'name': name,
+          'time': '$startTime - $endTime',
+          'date': s['date'] ?? ''
+        };
+      }).toList();
+
+      // Untuk Non-Shift User
+      final defaultShift = profileData['data']['workShift'];
+
+      setState(() {
+        workShiftData = mappedShifts;
+        workShift = defaultShift;
+      });
+
+      print("Mapped workSchedules: $workShiftData");
+      print("Default workShift: $workShift");
+    } catch (e) {
+      print("Error loading work schedules: $e");
+    }
+  }
+
+  @override
+....
+
+
+ Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: Card(
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
+              elevation: 2,
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          formattedDate,
+                          style: const TextStyle(
+                            fontSize: 14,
+                            color: Colors.grey,
+                          ),
+                        ),
+                        Text(
+                          formattedTime,
+                          style: const TextStyle(
+                            fontSize: 14,
+                            color: Colors.grey,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    // Menampilkan jam masuk dan jam pulang dari state
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceAround,
+                      children: [
+                        Column(
+                          children: [
+                            Icon(Icons.login, color: Colors.green, size: 24),
+                            SizedBox(height: 4),
+                            Text("Hadir",
+                                style: TextStyle(color: Colors.black54)),
+                            Text(
+                              checkInTime ?? "--:--",
+                              style: TextStyle(
+                                  fontSize: 20, fontWeight: FontWeight.bold),
+                            ),
+                          ],
+                        ),
+                        Container(
+                          width: 1,
+                          height: 40,
+                          color: Colors.grey.shade300,
+                        ),
+                        Column(
+                          children: [
+                            Icon(Icons.logout, color: Colors.grey, size: 24),
+                            SizedBox(height: 4),
+                            Text("Pulang",
+                                style: TextStyle(color: Colors.black54)),
+                            Text(
+                              checkOutTime ?? "--:--",
+                              style: TextStyle(
+                                  fontSize: 20, fontWeight: FontWeight.bold),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    ElevatedButton(
+                      onPressed: isButtonDisabled
+                          ? null
+                          : () async {
+                              // Cek status akun dulu
+                              if (userStatus == "Nonaktif") {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text(
+                                        "Akun Anda tidak aktif. Hubungi tim IT."),
+                                    backgroundColor: Colors.red,
+                                  ),
+                                );
+                                return;
+                              } else if (userStatus == "Cuti") {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text(
+                                        "Akun Anda sedang cuti, presensi tidak dapat dilakukan."),
+                                    backgroundColor: Colors.orange,
+                                  ),
+                                );
+                                return;
+                              }
+                              // TODO: panggil API absen pulang dengan status akun aktif
+                              else if (hasCheckedIn && hasCheckedOut) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text(
+                                        "Anda sudah menyelesaikan presensi hari ini!"),
+                                  ),
+                                );
+                                return;
+                              }
+                              // Buka scanner
+                              final result = await Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                      builder: (context) =>
+                                          const QrScannerPage()));
+
+                              if (result != null) {
+                                // menampilkan scan
+                                print("Hasil scan: $result");
+                                ScaffoldMessenger.of(context)
+                                    .showSnackBar(SnackBar(
+                                  content: Text(
+                                      "QR Code berhasil dipindai pada beranda: $result"),
+                                  duration: const Duration(seconds: 2),
+                                ));
+                                // TODO: Panggil API absen pulang (sesuai kondisi)
+                                if (!hasCheckedIn) {
+                                  print("Melakukan presensi MASUK...");
+                                  // await attendanceService.checkIn(qrResult: result);
+                                } else {
+                                  print("Melakukan presensi PULANG...");
+                                  // await attendanceService.checkOut(qrResult: result);
+                                }
+                                await _loadAttendanceHistory();
+                              }
+                            },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: isButtonDisabled
+                            ? Colors.grey
+                            : (!hasCheckedIn
+                                ? Colors.deepPurple
+                                : (!hasCheckedOut
+                                    // ? const Color(0xFF00BFA5)
+                                    ? Color(0XFFAE75DA)
+                                    : Colors.grey)),
+                        minimumSize: const Size(double.infinity, 45),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+                      // CATATAN: KETIKA USER TIDAK MELAKUKAN PRESENSI DAN SUDAH MELEWATI JAM KERJA/SHIFTNYA MAKA TOMBOL PRESENSI DISABLE KARNA MENANDAKAN PRESENSI HARI INI SUDAH SELESAI WALAUPUN STATUSNYA TIDAK MELAKUKAN ATAU HADIR
+
+                      child: Text(
+                        userStatus == "Cuti"
+                            ? "AKUN CUTI"
+                            : userStatus == "Nonaktif"
+                                ? "AKUN NONAKTIF"
+                                : !hasCheckedIn
+                                    // ketika belum waktunya presensi masuk, maka tombol "rekam hadir" disable
+                                    ? "REKAM HADIR"
+                                    : (!hasCheckedOut
+                                        ? "REKAM PULANG"
+                                        : "SELESAI"),
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          letterSpacing: 1,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                    if (isButtonDisabled && isAfterShiftPadding)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: Text(
+                          // "Presensi hari ini sudah selesai karena shift Anda berakhir pukul ${workShiftData!['endTime']}.",
+                          "Presensi Anda telah berakhir",
+                          style:
+                              const TextStyle(color: Colors.grey, fontSize: 12),
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+
+                    SEKARANG JAM 05.37 TANGGAL 4 DES 2025, KOK USER SESI MALAM YANG UDAH PRESENSI MASUK JAM 22.46.15 TANGGAL 3 DES 2025 KETIKA MAU PRESENSI PULANG KOK MALAH TAMPILANNYA DEFAULT NULL JAM MASUKNYA DAN BUTTONNYA MALAH JADI REKAM HADIR BUKAN REKAM PULANG??? KENAPA HARUSNYA KAN UDAH SESUAI 
+
+        
+        
+  bool get isButtonDisabled {
+  final now = DateTime.now();
+  final todayStr = DateFormat('yyyy-MM-dd').format(now);
+
+  // 0. Status akun nonaktif atau cuti → selalu disable
+  if (userStatus == "Nonaktif" || userStatus == "Cuti") return true;
+
+  // 1. Sudah check-in & check-out → disable total
+  if (hasCheckedIn && hasCheckedOut) return true;
+
+  final isShiftUser = (workShiftData != null && workShiftData!.isNotEmpty) ||
+      (workShift != null && (workShift!['id'] != null) && (employmentType == "Shift"));
+
+  if (employmentType == "Shift") {
+    bool hasShiftToday = workShiftData != null &&
+        workShiftData!.any((s) => s['date'] == todayStr);
+    if (!hasShiftToday) return true;
+  }
+
+  DateTime shiftStart;
+  DateTime shiftEnd;
+  String activeShiftDate = todayStr;
+
+  if (isShiftUser && workShiftData != null && workShiftData!.isNotEmpty) {
+    // Tentukan shift aktif (hari kemarin jika shift malam)
+    final rawShift = workShiftData!.first;
+    final parts = (rawShift['time'] as String).split(' - ');
+    final s = parts[0].split(':');
+    final startHour = int.parse(s[0]);
+
+    if (startHour >= 23 && now.hour < 7) {
+      final yesterday = now.subtract(const Duration(days: 1));
+      activeShiftDate = DateFormat('yyyy-MM-dd').format(yesterday);
+    }
+
+    final todayShift = workShiftData!.firstWhereOrNull(
+      (s) => s['date'] == activeShiftDate,
+    );
+
+    if (todayShift == null) return true;
+
+    final startParts = (todayShift['time'] as String).split(' - ')[0].split(':');
+    final endParts = (todayShift['time'] as String).split(' - ')[1].split(':');
+
+    final activeDate = DateTime.parse(activeShiftDate);
+    shiftStart = DateTime(activeDate.year, activeDate.month, activeDate.day,
+        int.parse(startParts[0]), int.parse(startParts[1]));
+    shiftEnd = DateTime(activeDate.year, activeDate.month, activeDate.day,
+        int.parse(endParts[0]), int.parse(endParts[1]));
+
+    // Jika shiftEnd sebelum shiftStart → lintas hari
+    if (shiftEnd.isBefore(shiftStart)) shiftEnd = shiftEnd.add(const Duration(days: 1));
+  } else {
+    // NON-SHIFT
+    final s = (workShift!['startTime'] ?? '07:00').toString().split(':');
+    final e = (workShift!['endTime'] ?? '15:00').toString().split(':');
+    shiftStart = DateTime(now.year, now.month, now.day, int.parse(s[0]), int.parse(s[1]));
+    shiftEnd = DateTime(now.year, now.month, now.day, int.parse(e[0]), int.parse(e[1]));
+    if (shiftEnd.isBefore(shiftStart)) shiftEnd = shiftEnd.add(const Duration(days: 1));
+  }
+
+  // EARLY BOUND: 1 jam sebelum shiftStart
+  final earlyBound = shiftStart.subtract(const Duration(hours: 1));
+
+  // Belum check-in → tombol masuk aktif antara earlyBound .. shiftEnd
+  if (!hasCheckedIn) {
+    return !(now.isAfter(earlyBound) && now.isBefore(shiftEnd));
+  }
+
+  // Sudah check-in, belum check-out → tombol pulang aktif HANYA setelah shiftEnd
+  if (hasCheckedIn && !hasCheckedOut) {
+    return now.isBefore(shiftEnd);
+  }
+
+  return true; // default
+}
+
+
+GINI YANG AKU MAU KETIKA USER MISAL: 
+- JAM < 6 PAGI BUTTON DISABLE, KALO PUN BISA SCAN QR CODE ALERTNYA "PRESENSI TERLALU AWAL" GA RECORD PRESENSI
+- JAM 6 - 7 BUTTON ENABLE RECORD PRESENSI DAN STATUS "HADIR" (1 JAM SEBELUM JAM KERJA DIMULAI)
+- JAM 7 - 7.15 BUTTON ENABLE RECORD PRESENSI DAN STATUS MASIH "HADIR"
+- JAM 7.15 - 15.00 BUTTON ENABLE RECORD PRESENSI DAN STATUS "TERLAMBAT" (JIKA BARU PRESENSI MASUK)
+- JAM 7.15 - 15.00 BUTTON DISABLE, KALO PUN BISA SCAN QR CODE ALERTNYA "BELUM WAKTUNYA PRESENSI PULANG", GA RECORD PRESENSI PULANG (KALO UDAH ADA PRESENSI JAM MASUK)
+- JAM 15.00 > BUTTON ENABLE, RECORD JAM PULANG ALERT "TERIMA KASIH SUDAH MELAKUKAN PRESENSI HARI INI!" (KALO UDAH ADA PRESENSI JAM MASUK)
+- JAM 15.00 > BUTTON DISABLE, GA RECORD PRESENSI (KALO GA ADA PRESENSI JAM MASUK) 
+
+                    GINI LOH YANG KU MAKSUD
+
+        bool get isButtonDisabled {
+  final now = DateTime.now();
+  final todayStr = DateFormat('yyyy-MM-dd').format(now);
+
+  print("CHECK IN: $hasCheckedIn | CHECK OUT: $hasCheckedOut");
+  print("workShiftData: $workShiftData");
+  print("today: $todayStr");
+
+  // 0. Status akun nonaktif atau cuti → selalu disable
+  if (userStatus == "Nonaktif" || userStatus == "Cuti") return true;
+
+  // 1. Sudah check-in & check-out → disable total
+  if (hasCheckedIn && hasCheckedOut) return true;
+
+  // 2. Tentukan apakah user bertipe Shift
+  final isShiftUser = (workShiftData != null && workShiftData!.isNotEmpty) ||
+      (workShift != null &&
+          (workShift!['id'] != null) &&
+          (employmentType == "Shift"));
+
+  // Jika employmentType == "Shift" tapi tidak ada shiftAssignments hari ini -> disable
+  if (employmentType == "Shift") {
+    bool hasShiftToday = workShiftData != null &&
+        workShiftData!.any((s) => s['date'] == todayStr);
+    if (!hasShiftToday) return true; // tidak ada jadwal shift hari ini
+  }
+
+  DateTime shiftStart;
+  DateTime shiftEnd;
+
+  if (isShiftUser && workShiftData != null && workShiftData!.isNotEmpty) {
+    /// --- HANDLE SHIFT MALAM / LINTAS HARI ---
+    String activeShiftDate = todayStr;
+
+    final rawShift = workShiftData!.first;
+    final parts = (rawShift['time'] as String).split(' - ');
+    final s = parts[0].split(':');
+    final e = parts[1].split(':');
+    int startHour = int.parse(s[0]);
+
+    // Jika shift malam (start >= 23) dan sekarang < 07:00 → pakai tanggal kemarin
+    if (startHour >= 23 && now.hour < 7) {
+      final yesterday = now.subtract(const Duration(days: 1));
+      activeShiftDate = DateFormat('yyyy-MM-dd').format(yesterday);
+    }
+
+    // Cari shift berdasarkan tanggal AKTIF
+    final todayShift = workShiftData!.firstWhereOrNull(
+      (s) => s['date'] == activeShiftDate,
+    );
+
+    if (todayShift == null) return true; // tidak ada shift → disable tombol
+
+    // Gunakan activeShiftDate untuk shiftStart dan shiftEnd
+    final activeDate = DateFormat('yyyy-MM-dd').parse(activeShiftDate);
+    shiftStart = DateTime(
+        activeDate.year, activeDate.month, activeDate.day, int.parse(s[0]), int.parse(s[1]));
+    shiftEnd = DateTime(
+        activeDate.year, activeDate.month, activeDate.day, int.parse(e[0]), int.parse(e[1]));
+    if (shiftEnd.isBefore(shiftStart)) shiftEnd = shiftEnd.add(const Duration(days: 1));
+
+  } else {
+    // NON-SHIFT atau fallback pakai workShift default
+    if (workShift == null) return true; // tidak ada data shift sama sekali
+    final s = (workShift!['startTime'] ?? '07:00').toString().split(':');
+    final e = (workShift!['endTime'] ?? '15:00').toString().split(':');
+
+    shiftStart = DateTime(
+        now.year, now.month, now.day, int.parse(s[0]), int.parse(s[1]));
+    shiftEnd = DateTime(
+        now.year, now.month, now.day, int.parse(e[0]), int.parse(e[1]));
+    if (shiftEnd.isBefore(shiftStart)) shiftEnd = shiftEnd.add(const Duration(days: 1));
+  }
+
+  // EARLY BOUND: 1 jam sebelum shiftStart
+  final earlyBound = shiftStart.subtract(const Duration(hours: 1));
+  final toleranceBound = shiftStart.add(const Duration(minutes: 15));
+
+  // RULES
+  // Jika sekarang sebelum earlyBound -> disable
+  if (now.isBefore(earlyBound)) return true;
+
+  // Belum check-in => tombol masuk aktif antara earlyBound .. shiftEnd
+  if (!hasCheckedIn) {
+    if (now.isAfter(earlyBound) && now.isBefore(shiftEnd)) return false;
+    return true;
+  }
+
+  // Sudah check-in tapi belum check-out => tombol pulang aktif SELAMA user belum check-out
+  if (hasCheckedIn && !hasCheckedOut) {
+    return false; // tombol pulang aktif, termasuk shift malam / lintas hari
+  }
+
+  // Default
+  return true;
+}

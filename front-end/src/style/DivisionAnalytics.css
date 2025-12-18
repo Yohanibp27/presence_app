@@ -1,0 +1,154 @@
+.division-analytics-page {
+  padding: 20px;
+  /* background-color: #f7f7f7; */
+}
+
+.table-card {
+  background: white;
+  padding: 20px;
+  border-radius: 8px;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+  margin-bottom: 30px;
+}
+
+.division-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.division-table th,
+.division-table td {
+  padding: 12px 15px;
+  text-align: left;
+  border-bottom: 1px solid #eee;
+  font-size: 0.95em;
+}
+
+.division-table th {
+  color: #888;
+  font-weight: 500;
+}
+
+.division-name .division-icon {
+  margin-right: 5px;
+  color: #8a2be2;
+}
+
+.progress-bar-container {
+  width: 100px;
+  background-color: #eee;
+  border-radius: 5px;
+  height: 6px;
+  display: inline-block;
+  margin-right: 10px;
+}
+
+.progress-bar-fill {
+  height: 100%;
+  background-color: #8a2be2;
+  border-radius: 5px;
+}
+
+.percentage-text {
+  font-weight: 600;
+  color: #8a2be2;
+}
+
+.status-badge {
+  padding: 4px 10px;
+  border-radius: 4px;
+  font-size: 0.85em;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.ranking-section {
+  display: flex;
+  gap: 20px;
+}
+
+.ranking-card {
+  flex: 1;
+  background: white;
+  padding: 20px;
+  border-radius: 8px;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+}
+
+.ranking-list {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  margin-top: 15px;
+}
+
+.ranking-item {
+  display: flex;
+  align-items: center;
+  padding: 15px;
+  border-radius: 8px;
+  background-color: #f8f8f8;
+}
+
+.rank-number-box {
+  font-size: 1.2em;
+  font-weight: bold;
+  width: 30px;
+  height: 30px;
+  text-align: center;
+  border-radius: 50%;
+  line-height: 30px;
+  color: white;
+  margin-right: 15px;
+}
+
+.rank-details {
+  flex-grow: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.rank-division-name {
+  font-weight: bold;
+  font-size: 1.1em;
+}
+
+.rank-employee-count {
+  font-size: 0.9em;
+  color: #666;
+}
+
+.rank-metric {
+  text-align: right;
+}
+
+.rank-metric-value {
+  font-size: 1.3em;
+  font-weight: bold;
+  display: block;
+}
+
+.rank-metric-label {
+  font-size: 0.8em;
+  color: #666;
+}
+
+.card-best .ranking-item {
+  background-color: #e6ffe6;
+}
+.card-best .rank-number-box {
+  background-color: #32cd32;
+}
+.card-best .rank-metric-value {
+  color: #32cd32;
+}
+
+.card-late .ranking-item {
+  background-color: #ffecec;
+}
+.card-late .rank-number-box {
+  background-color: #dc143c;
+}
+.card-late .rank-metric-value {
+  color: #dc143c;
+}

@@ -1,0 +1,1001 @@
+import { Op, where } from "sequelize";
+import Attendances from "../models/AttendanceModel.js";
+import Users from "../models/UserModel.js";
+import Position from "../models/PositionModel.js";
+import Department from "../models/DepartmentModel.js";
+import Division from "../models/DivisionModel.js";
+import Role from "../models/RoleModel.js";
+import WorkShift from "../models/WorkShiftModel.js";
+import Profession from "../models/ProfessionModel.js";
+import ShiftAssignment from "../models/ShiftAssignmentModel.js";
+
+export const getAttendances = async (req, res) => {
+  try {
+    let response;
+    if (["Admin", "Supervisor", "Manager", "Super Admin"].includes(req.role)) {
+      response = await Attendances.findAll({
+        attributes: [
+          "id",
+          "date",
+          "checkIn",
+          "checkOut",
+          "checkInLocation",
+          "checkOutLocation",
+          "attendanceStatus",
+          "notes",
+        ],
+        include: [
+          {
+            model: Users,
+            attributes: ["id", "firstName", "middleName", "nip", "email"],
+            include: [
+              {
+                model: Position,
+                attributes: ["id", "name"],
+                include: [
+                  {
+                    model: Division,
+                    attributes: ["id", "name"],
+                    include: [
+                      {
+                        model: Department,
+                        attributes: ["id", "name"],
+                      },
+                    ],
+                  },
+                ],
+              },
+              {
+                model: Profession,
+                attributes: ["id", "name"],
+              },
+              {
+                model: WorkShift,
+                attributes: ["id", "name", "startTime", "endTime"],
+              },
+              {
+                model: Role,
+              },
+            ],
+          },
+          //   {
+          //     model: AttendanceLog,
+          //     attributes: ["checkType", "checkTime"],
+          //   },
+        ],
+        order: [["date", "ASC"]],
+      });
+    } else {
+      // hanya menampilkan data absensi user yang sedang login
+      response = await Attendances.findAll({
+        attributes: [
+          "id",
+          "date",
+          "checkIn",
+          "checkOut",
+          "checkInLocation",
+          "checkOutLocation",
+          "attendanceStatus",
+          "notes",
+        ],
+        where: {
+          userId: req.userId,
+        },
+      });
+    }
+    res
+      .status(200)
+      .json({ message: "Berhasil menampilkan data absensi", data: response });
+  } catch (e) {
+    console.log(e);
+    res
+      .status(500)
+      .json({ message: "Gagal mengambil data absensi", error: e.message });
+  }
+};
+
+export const getAttendanceById = async (req, res) => {
+  try {
+    const attend = await Attendances.findOne({
+      where: {
+        id: req.params.id,
+      },
+      include: [
+        {
+          model: Users,
+          attributes: [
+            "id",
+            "firstName",
+            "middleName",
+            "lastName",
+            "nip",
+            "email",
+          ],
+          include: [
+            {
+              model: Position,
+              attributes: ["id", "name"],
+              include: [
+                {
+                  model: Division,
+                  attributes: ["id", "name"],
+                  include: [
+                    {
+                      model: Department,
+                      attributes: ["id", "name"],
+                    },
+                  ],
+                },
+              ],
+            },
+            {
+              model: Profession,
+              attributes: ["id", "name"],
+            },
+            {
+              model: WorkShift,
+              attributes: ["id", "name"],
+            },
+            {
+              model: Role,
+              attributes: ["id", "name"],
+            },
+          ],
+        },
+      ],
+    });
+
+    if (!attend)
+      return res.status(404).json({ message: "Data absensi tidak ditemukan" });
+
+    if (
+      req.role === "Admin" ||
+      req.role === "Super Admin" ||
+      req.role === "Supervisor" ||
+      req.role === "Manager" ||
+      attend.userId === req.userId
+    ) {
+      res.status(200).json({
+        message: "Berhasil menampilkan data absensi by id",
+        data: attend,
+      });
+    } else {
+      res.status(403).json({
+        message: "Forbidden",
+      });
+    }
+  } catch (e) {
+    console.log(e);
+    res.status(500).json({ message: e.message });
+  }
+};
+
+// Jika terlalu pagi (misal sebelum 07:00) → ditolak.
+// Jika datang sebelum atau tepat pukul 08:15 → status “Hadir”.
+// Jika datang antara 08:16 - 08:30 → status “Terlambat”.
+// Jika datang setelah 08:30 → status “Tidak Hadir”.
+// checkIn = waktu sekarang
+// checkOut = null (belum pulang)
+// Lokasi = lokasi check-in
+// Status = hasil dari langkah 2
+
+// Mulai presensi →
+// ambil user + shift + employmentType →
+// Validasi status user →
+// ├─ Nonaktif → Error
+// └─ Cuti → Error
+// cek sudah ada presensi hari ini?
+// ├─ belum ada → proses check-in
+// │    ├─ validasi waktu
+// │    ├─ tentukan status (hadir / terlambat / tidak hadir)
+// │    └─ simpan data presensi masuk
+// ├─ sudah ada tapi belum check-out → proses check-out
+// │    ├─ validasi waktu pulang
+// │    └─ simpan waktu & lokasi pulang
+// └─ sudah ada dan sudah check-out → tolak (presensi selesai)
+
+// jika user NON-SHIFT -> workshift langsung dari user, shiftassigment = null kemudian catat ke tabel attendance
+// jika user SHIFT -> cek apakah ada shiftassigment di tanggal tersebut, ambil workshift dari shiftassigment kemudian isi shiftassigmentId pada presensi supaya terhubungn dengan jadwalnya
+
+
+
+export const createAttendance = async (req, res) => {
+  try {
+    const userId = req.user?.id || req.body.userId;
+    const { checkInLocation, checkOutLocation } = req.body;
+
+    if (!checkInLocation && !checkOutLocation) {
+      return res.status(400).json({ message: "Lokasi presensi wajib diisi!" });
+    }
+
+    // Ambil data user + shift (default)
+    const user = await Users.findOne({
+      where: { id: userId },
+      include: [{ model: WorkShift, as: "workShift" }],
+    });
+
+    if (!user) {
+      return res.status(404).json({ message: "User tidak ditemukan!" });
+    } else if (!user.workShift) {
+      return res.status(404).json({ message: "WorkShift tidak ditemukan!" });
+    }
+
+    // cek status user
+    if (user.status === "Nonaktif") {
+      return res.status(403).json({
+        message:
+          "Akun Anda tidak aktif. Hubungi tim TI untuk mengaktifkan kembali.",
+      });
+    } else if (user.status === "Cuti") {
+      return res.status(403).json({
+        message: "Anda sedang dalam masa cuti",
+      });
+    }
+
+    // const shift = user.workShift;
+    const now = new Date();
+    const date = now.toISOString().split("T")[0]; // yyyy-mm-dd
+    const dayOfWeek = now.getDay();
+
+    // // Jam kerja hari ini
+    // const [sh, sm] = shift.startTime.split(":").map(Number);
+    // const [eh, em] = shift.endTime.split(":").map(Number);
+    // const shiftStart = new Date(now);
+    // shiftStart.setHours(sh, sm, 0, 0);
+    // const shiftEnd = new Date(now);
+    // shiftEnd.setHours(eh, em, 0, 0);
+    // if (shiftEnd < shiftStart) {
+    //   shiftEnd.setDate(shiftEnd.getDate() + 1);
+    // }
+
+    // VALIDASI USER SHIFT
+    let shiftStart, shiftEnd;
+    if (
+      user.employmentType === "Shift"
+      // && user.workShift
+    ) {
+      const shiftAssignments = await ShiftAssignment.findOne({
+        where: { userId, date },
+        include: [{ model: WorkShift, as: "workShift" }],
+      });
+
+      if (!shiftAssignments || !shiftAssignments.workShift) {
+        return res
+          .status(404)
+          .json({ message: "Tidak ada jadwal shift hari ini" });
+      }
+      const shift = shiftAssignments.workShift;
+
+      //   const [sh, sm] = user.workShift.startTime.split(":").map(Number);
+      //   const [eh, em] = user.workShift.endTime.split(":").map(Number);
+
+      const [sh, sm] = shift.startTime.split(":").map(Number);
+      const [eh, em] = shift.endTime.split(":").map(Number);
+
+      shiftStart = new Date(now);
+      shiftStart.setHours(sh, sm, 0, 0);
+
+      shiftEnd = new Date(now);
+      shiftEnd.setHours(eh, em, 0, 0);
+
+      // Jika shift melewati tengah malam (contoh: 23:00 - 07:00)
+      if (shiftEnd < shiftStart) shiftEnd.setDate(shiftEnd.getDate() + 1);
+
+      // Jika sekarang lewat tengah malam tapi masih dalam shift malam, maka tanggal presensi tetap dianggap tanggal MULAI shift (hari sebelumnya)
+      if (now < shiftEnd && now.getHours() < 7 && sh >= 23) {
+        const prev = new Date(now);
+        prev.setDate(prev.getDate() - 1);
+        date = prev.toISOString().split("T")[0];
+      }
+    } else {
+      // Default Non-Shift jam 07:00–15:00
+      if (
+        // user.employmentType !== "Shift" &&
+        dayOfWeek === 0 ||
+        dayOfWeek === 6
+      ) {
+        return res
+          .status(200)
+          .json({ message: "Hari ini libur, presensi tidak diperlukan." });
+      }
+      shiftStart = new Date(now);
+      shiftStart.setHours(7, 0, 0, 0);
+
+      shiftEnd = new Date(now);
+      shiftEnd.setHours(15, 0, 0, 0);
+    }
+
+    const earlyBound = new Date(shiftStart.getTime() - 60 * 60000); // 1H sebelum
+    const toleranceBound = new Date(shiftStart.getTime() + 15 * 60000); // +15m
+    const timeNow = now.getTime();
+
+    // Cek apakah sudah presensi hari ini
+    const existing = await Attendances.findOne({ where: { userId, date } });
+
+    // ========== CASE 1: Sudah presensi masuk ==========
+    if (existing && existing.checkIn && !existing.checkOut) {
+      if (timeNow < shiftEnd.getTime()) {
+        return res
+          .status(400)
+          .json({ message: "Belum waktunya presensi pulang!" });
+      }
+
+      existing.checkOut = now.toTimeString().slice(0, 8);
+      existing.checkOutLocation = checkOutLocation || null;
+      await existing.save();
+
+      return res.status(200).json({
+        message: "Presensi pulang berhasil",
+        data: existing,
+      });
+    }
+
+    // ========== CASE 2: Sudah presensi masuk & keluar ==========
+    if (existing && existing.checkOut) {
+      return res.status(400).json({
+        message: "Terima kasih sudah melakukan presensi hari ini!",
+      });
+    }
+
+    // ========== CASE 3: Belum ada presensi sama sekali ==========
+    if (!existing) {
+      // Jika waktu sudah melewati jam kerja → tandai "Tidak Hadir"
+      //   const diffMinutesAfterEnd = (now - shiftEnd) / 60000;
+      //   if (diffMinutesAfterEnd > 10) {
+
+      if (timeNow > shiftEnd.getTime()) {
+        // ⚙️ diproses cron job harian
+        const absen = await Attendances.create({
+          userId,
+          date,
+          checkIn: null,
+          checkInLocation: null,
+          checkOut: null,
+          checkOutLocation: null,
+          attendanceStatus: "Tidak Hadir",
+          notes: "Tidak melakukan presensi selama jam kerja",
+        });
+
+        return res.status(200).json({
+          message:
+            "Jam kerja telah berakhir. Status otomatis: Tidak Hadir (akan diperbarui oleh sistem harian).",
+          data: absen,
+        });
+      }
+
+      // Jika presensi terlalu awal
+      if (timeNow < earlyBound.getTime()) {
+        return res.status(400).json({
+          message: "Presensi terlalu awal. Belum boleh presensi!",
+        });
+      }
+
+      // Jika presensi dalam jam kerja
+      let status = "Hadir";
+      if (timeNow > toleranceBound.getTime()) status = "Terlambat";
+
+      const attendance = await Attendances.create({
+        userId,
+        date,
+        checkIn: now.toTimeString().slice(0, 8),
+        checkInLocation: checkInLocation || null,
+        checkOut: null,
+        checkOutLocation: null,
+        attendanceStatus: status,
+        notes: "",
+      });
+
+      return res.status(201).json({
+        message: `Presensi ${status === "Hadir" ? "berhasil" : status}`,
+        data: attendance,
+      });
+    }
+    // ========== CASE 4: Sudah ada presensi tapi status "Tidak Hadir" ==========
+    if (existing && existing.attendanceStatus === "Tidak Hadir") {
+      return res.status(400).json({
+        message: "Jam kerja telah berakhir. Status Anda: Tidak Hadir.",
+      });
+    }
+
+    // ========== Default fallback ==========
+    return res
+      .status(400)
+      .json({ message: "Terjadi kondisi tidak terduga saat presensi!" });
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({
+      message: "Terjadi kesalahan pada server",
+      error: error.message,
+    });
+  }
+};
+
+
+export const updateAttendance = async (req, res) => {
+  const { id } = req.params;
+  const {
+    date,
+    checkIn,
+    checkOut,
+    checkInLocation,
+    checkOutLocation,
+    attendanceStatus,
+    notes,
+  } = req.body;
+
+  // Hanya admin, super admin, atau supervisor yang bisa update
+  if (
+    req.role !== "Admin" &&
+    req.role !== "Super Admin" &&
+    req.role !== "Supervisor" &&
+    req.role !== "Manager"
+  ) {
+    return res.status(403).json({
+      message: "Forbidden",
+    });
+  }
+
+  try {
+    const attendance = await Attendances.findOne({ where: { id: id } });
+    if (!attendance) {
+      return res.status(404).json({ message: "Data absensi tidak ditemukan" });
+    }
+
+    await Attendances.update(
+      {
+        date,
+        checkIn,
+        checkOut,
+        checkInLocation,
+        checkOutLocation,
+        attendanceStatus,
+        notes,
+      },
+      { where: { id: id } }
+    );
+
+    const updatedAttendance = await Attendances.findOne({
+      where: { id: id },
+      include: [
+        {
+          model: Users,
+          attributes: ["middleName", "nip", "positionId", "email", "roleId"],
+        },
+      ],
+    });
+    res.status(200).json({
+      message: "Berhasil mengubah data absensi",
+      data: updatedAttendance,
+    });
+  } catch (e) {
+    console.error(e);
+    res
+      .status(500)
+      .json({ message: "Gagal mengubah data absensi", error: e.message });
+  }
+};
+
+export const deleteAttendance = async (req, res) => {
+  const { id } = req.params;
+
+  // Hanya admin, super admin, atau supervisor yang bisa menghapus
+  if (
+    req.role !== "Admin" &&
+    req.role !== "Super Admin" &&
+    req.role !== "Supervisor" &&
+    req.role !== "Manager"
+  ) {
+    return res.status(403).json({
+      message: "Forbidden",
+    });
+  }
+
+  try {
+    const attendance = await Attendances.findOne({ where: { id: id } });
+    if (!attendance) {
+      return res.status(404).json({ message: "Data absensi tidak ditemukan" });
+    }
+
+    await Attendances.destroy({ where: { id: id } });
+    res.status(200).json({ message: "Berhasil menghapus data absensi" });
+  } catch (e) {
+    console.error(e);
+    res
+      .status(500)
+      .json({ message: "Gagal menghapus data absensi", error: e.message });
+  }
+};
+
+export const getAttendanceByNipOrName = async (req, res) => {
+  const { q } = req.query;
+
+  if (!q)
+    return res.status(400).json({ message: "Query pencarian diperlukan" });
+
+  const query = q.trim();
+
+  try {
+    const attendance = await Attendances.findAll({
+      include: [
+        {
+          model: Users,
+          required: true,
+          attributes: ["nip", "firstName", "middleName", "lastName"],
+          where: {
+            [Op.or]: [
+              { nip: { [Op.like]: `%${query}%` } },
+              { firstName: { [Op.like]: `%${query}%` } },
+              { middleName: { [Op.like]: `%${query}%` } },
+              { lastName: { [Op.like]: `%${query}%` } },
+            ],
+          },
+        },
+      ],
+      order: [["date", "ASC"]],
+    });
+
+    if (!attendance.length) {
+      return res.status(404).json({ message: "Data absensi tidak ditemukan" });
+    }
+
+    res.status(200).json({
+      message: "Berhasil menampilkan data absensi",
+      data: attendance,
+    });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({
+      message: "Gagal menampilkan data absensi",
+      error: error.message,
+    });
+  }
+};
+
+// butuh token untuk create, update, delete
+// export const createAttendance = async (req, res) => {
+//   try {
+//     const {
+//       userId,
+//       date,
+//       checkIn,
+//       checkOut,
+//       checkInLocation,
+//       checkOutLocation,
+//       attendanceStatus,
+//       notes,
+//     } = req.body;
+
+//     if (!userId || !date || !checkIn || !checkInLocation) {
+//       return res.status(400).json({ message: "Data wajib tidak lengkap!" });
+//     }
+//     // Pastikan userId valid
+//     const user = await Users.findByPk(parseInt(userId));
+//     if (!user) {
+//       return res.status(404).json({ message: "User tidak ditemukan!" });
+//     }
+
+//     const dateStr = new Date(date).toISOString().split("T")[0];
+
+//     // Cek apakah sudah ada absensi di tanggal yang sama
+//     const existing = await Attendances.findOne({
+//       where: { userId: parseInt(userId), date: dateStr },
+//     });
+//     if (existing) {
+//       return res
+//         .status(409)
+//         .json({ message: "Absensi sudah ada untuk hari ini." });
+//     }
+
+//     const now = new Date();
+//     const checkInTime = now.toTimeString().split(" ")[0];
+
+//     const createAttedance = await Attendances.create({
+//       userId: parseInt(userId),
+//       date: dateStr,
+//       //   checkIn:
+//       //     checkIn ||
+//       //     new Date().toLocaleTimeString("en-GB", { hour12: false }).slice(0, 5),
+//       checkIn: checkInTime,
+//       checkOut: checkOut || null,
+//       checkInLocation: checkInLocation || null,
+//       checkOutLocation: checkOutLocation || null,
+//       attendanceStatus: attendanceStatus,
+//       notes: notes || "",
+//     });
+//     res.status(201).json({
+//       message: "Berhasil menambahkan data absensi",
+//       data: createAttedance,
+//     });
+//   } catch (e) {
+//     console.log(e);
+//     res
+//       .status(500)
+//       .json({ message: "Gagal menambahkan data absensi", error: e.message });
+//   }
+// };
+
+// berdasarkan id user
+// export const createAttendance = async (req, res) => {
+//   try {
+//     // Ambil ID user dari token
+//     const userId = req.user.id || req.body.userId;
+//     const {
+//       date,
+//       checkIn,
+//       checkOut,
+//       checkInLocation,
+//       checkOutLocation,
+//       attendanceStatus,
+//       notes,
+//     } = req.body;
+
+//     if (!checkInLocation) {
+//       return res.status(400).json({ message: "Lokasi presensi wajib diisi!" });
+//     }
+
+//     if (!date || !checkInLocation) {
+//       return res.status(400).json({ message: "Data wajib tidak lengkap!" });
+//     }
+
+//     // Pastikan user valid
+//     const user = await Users.findByPk(userId);
+//     if (!user) {
+//       return res.status(404).json({ message: "User tidak ditemukan!" });
+//     }
+
+//     // Cek apakah sudah ada absensi di tanggal yang sama
+//     const existing = await Attendances.findOne({
+//       where: { userId, date },
+//     });
+//     if (existing) {
+//       return res
+//         .status(409)
+//         .json({ message: "Absensi sudah ada untuk hari ini." });
+//     }
+
+//     // Buat data baru
+//     const attendance = await Attendances.create({
+//       userId,
+//       date,
+//       checkIn:
+//         checkIn ||
+//         new Date().toLocaleTimeString("en-GB", { hour12: false }).slice(0, 5),
+//       checkOut: checkOut || null,
+//       checkInLocation,
+//       checkOutLocation: checkOutLocation || null,
+//       attendanceStatus: attendanceStatus || "Hadir",
+//       notes: notes || "",
+//     });
+
+//     res.status(201).json({
+//       message: "Berhasil menambahkan data absensi",
+//       data: attendance,
+//     });
+//   } catch (e) {
+//     console.error(e);
+//     res.status(500).json({
+//       message: "Gagal menambahkan data absensi",
+//       error: e.message,
+//     });
+//   }
+// };
+// BERDASARKAN STATUS
+
+// ALURNYA KURANG TEPAT
+// export const createAttendance = async (req, res) => {
+//   // Jika terlalu pagi (misal sebelum 07:00) → ditolak.
+//   //Jika datang sebelum atau tepat pukul 08:15 → status “Hadir”.
+//   // Jika datang antara 08:16 - 08:30 → status “Terlambat”.
+//   // Jika datang setelah 08:30 → status “Tidak Hadir”.
+//   // checkIn = waktu sekarang
+//   // checkOut = null (belum pulang)
+//   // Lokasi = lokasi check-in
+//   // Status = hasil dari langkah 2
+
+//   //   Mulai presensi →
+//   //   ambil user + shift →
+//   //   cek sudah ada presensi hari ini?
+//   //     ├─ belum ada → proses check-in
+//   //     │    ├─ validasi waktu
+//   //     │    ├─ tentukan status (hadir / terlambat / tidak hadir)
+//   //     │    └─ simpan data presensi masuk
+//   //     ├─ sudah ada tapi belum check-out → proses check-out
+//   //     │    ├─ validasi waktu pulang
+//   //     │    └─ simpan waktu & lokasi pulang
+//   //     └─ sudah ada dan sudah check-out → tolak (presensi selesai)
+
+//   try {
+//     const userId = req.user?.id || req.body.userId;
+//     const { checkInLocation, checkOutLocation } = req.body;
+
+//     if (!checkInLocation && !checkOutLocation) {
+//       return res.status(400).json({ message: "Lokasi presensi wajib diisi!" });
+//     }
+
+//     // Ambil data user dan shift
+//     // const user = await Users.findByPk(userId, { include: WorkShift });
+//     const user = await Users.findOne({
+//       where: { id: userId },
+//       include: [
+//         {
+//           model: WorkShift,
+//           as: "workShift", // alias WAJIB sesuai relasi di model
+//         },
+//       ],
+//     });
+
+//     if (!user) {
+//       return res.status(404).json({ message: "User tidak ditemukan!" });
+//     } else if (!user.workShift) {
+//       return res.status(404).json({ message: "WorkShift tidak ditemukan!" });
+//     }
+
+//     const shift = user.workShift;
+//     const now = new Date();
+//     const date = now.toISOString().split("T")[0]; // yyyy-mm-dd
+
+//     // Konversi jam kerja ke waktu hari ini
+//     const [sh, sm] = shift.startTime.split(":").map(Number);
+//     const [eh, em] = shift.endTime.split(":").map(Number);
+//     const shiftStart = new Date(now);
+//     shiftStart.setHours(sh, sm, 0, 0);
+//     const shiftEnd = new Date(now);
+//     shiftEnd.setHours(eh, em, 0, 0);
+
+//     // const earlyBound = new Date(shiftStart.getTime() - 15 * 60000); // 15 mnt sebelum shift
+//     const earlyBound = new Date(shiftStart.getTime() - 60 * 60000); // 1 jam sebelum shift
+//     const lateBound = new Date(shiftStart.getTime() + 30 * 60000); // 30 mnt setelah shift
+//     const toleranceBound = new Date(shiftStart.getTime() + 15 * 60000); // batas telat
+//     const timeNow = now.getTime();
+
+//     // Cek apakah user sudah punya presensi hari ini
+//     const existing = await Attendances.findOne({ where: { userId, date } });
+
+//     // ======== PRESENSI MASUK ========
+//     if (!existing) {
+//       // Validasi waktu check-in
+//       if (timeNow < earlyBound.getTime()) {
+//         return res
+//           .status(400)
+//           .json({ message: "Presensi terlalu awal. Belum boleh presensi!" });
+//       }
+
+//       let status = "Hadir";
+//       if (
+//         timeNow > toleranceBound.getTime() &&
+//         timeNow <= lateBound.getTime()
+//       ) {
+//         status = "Terlambat";
+//       } else if (timeNow > lateBound.getTime()) {
+//         status = "Tidak Hadir";
+//       }
+
+//       // Simpan presensi masuk
+//       const attendance = await Attendances.create({
+//         userId,
+//         date,
+//         checkIn: now.toTimeString().slice(0, 8),
+//         // checkOut: status === "Tidak Hadir" ? null : null,
+//         checkInLocation: checkInLocation || null,
+//         checkOut: null,
+//         checkOutLocation: null,
+//         attendanceStatus: status,
+//         notes: "",
+//       });
+
+//       return res.status(201).json({
+//         message: `Presensi ${status === "Hadir" ? "berhasil" : status}`,
+//         data: attendance,
+//       });
+//     }
+
+//     // ======== PRESENSI PULANG ========
+//     if (existing && !existing.checkOut) {
+//       if (timeNow < shiftEnd.getTime()) {
+//         return res
+//           .status(400)
+//           .json({ message: "Belum waktunya presensi pulang!" });
+//       }
+
+//       existing.checkOut = now.toTimeString().slice(0, 8);
+//       existing.checkOutLocation = checkOutLocation || null;
+//       await existing.save();
+
+//       return res
+//         .status(200)
+//         .json({ message: "Presensi pulang berhasil", data: existing });
+//     }
+
+//     return res.status(400).json({
+//       message: "Anda sudah melakukan presensi hari ini! (masuk & pulang)",
+//     });
+//   } catch (error) {
+//     console.error(error);
+//     res.status(500).json({
+//       message: "Terjadi kesalahan pada server",
+//       error: error.message,
+//     });
+//   }
+// };
+
+// export const updateAttendance = async (req, res) => {
+//   try {
+//     const attend = await Attendances.findOne({
+//       where: {
+//         id: req.params.id,
+//       },
+//     });
+
+//     if (!attend)
+//       return res.status(404).json({ message: "Data tidak ditemukan" });
+
+//     const { date, timeIn, timeOut, statusAttend } = req.body;
+//     if (
+//       req.role === "admin" ||
+//       req.role === "super admin" ||
+//       req.role === "supervisor"
+//     ) {
+//       await Attendance.update(
+//         { date, timeIn, timeOut, statusAttend },
+//         {
+//           where: {
+//             id: params.id,
+//           },
+//         }
+//       );
+//       res.status(200).json({ message: "Berhasil mengubah data absensi" });
+//     } else {
+//       // user biasa tidak bisa mengupdate data absensi miliknya sendiri atau siapun
+//       if (attend.userId !== req.userId)
+//         return res
+//           .status(403)
+//           .json({ message: "Forbidden / Tidak bidak mengubah data absensi" });
+
+//       await Attendance.update(
+//         { date, timeIn, timeOut, statusAttend },
+//         { where: { id: id, userId: req.userId } }
+//       );
+//       res.status(200).json({ message: "Berhasil mengubah data absensi" });
+//     }
+//   } catch (e) {
+//     console.log(e);
+//     res
+//       .status(500)
+//       .json({ message: "Gagal mengubah data absensi", error: e.message });
+//   }
+// };
+
+// export const scanAttendance = async (req, res) => {
+//   try {
+//     const { userId, location, qrToken } = req.body;
+//     console.log("📍 Scan data masuk:", { userId, location, qrToken });
+
+//     const todayDate = new Date().toISOString().split("T")[0];
+//     const currentTime = new Date().toLocaleTimeString("en-GB", {
+//       hour12: false,
+//     });
+
+//     // const fullCheckTime = new Date(); // Waktu lengkap untuk log (checkTime)
+
+//     // Opsional: Verifikasi QR Token (Jika Anda menggunakannya)
+//     // const decoded = jwt.verify(qrToken, process.env.QR_SECRET);
+//     // if (decoded.date !== todayDate) { ... }
+
+//     const user = await Users.findByPk(userId, {
+//       include: [{ model: WorkShift, attributes: ["startTime", "tolerance"] }],
+//     });
+
+//     if (!user || !user.WorkShift) {
+//       return res
+//         .status(404)
+//         .json({ msg: "Data user atau shift kerja tidak ditemukan." });
+//     }
+
+//     const scheduleTime = user.WorkShift.startTime; // Contoh: "07:00:00"
+//     const toleranceMinutes = user.WorkShift.tolerance || 0;
+
+//     // --- 3. CARI ENTRI HARI INI ---
+//     // const existingAttendance = await Attendances.findOne({
+//     //   where: { userId, date: todayDate },
+//     // });
+//     const existingAttendance = await Attendances.findOne({
+//       //   where: { userId, checkOut: null }, // Cari shift APAPUN yang belum selesai
+//       where: { userId, date: todayDate },
+//       order: [["date", "DESC"]], // Ambil yang paling baru (jika ada lebih dari satu shift yang belum selesai)
+//     });
+
+//     // const existingAttendance = await Attendances.findOne({
+//     //   where: {
+//     //     userId,
+//     //     date: todayDate,
+//     //     checkIn: { [Op.ne]: null },
+//     //     checkOut: null,
+//     //   },
+//     //   order: [["date", "DESC"]],
+//     // });
+//     // KASUS 1: BELUM ADA ENTRI = CHECK-IN
+//     // if (!existingAttendance) {
+//     if (!existingAttendance || !existingAttendance.checkIn) {
+//       let attendanceStatus = "Hadir";
+
+//       const [h, m, s] = currentTime.split(":").map(Number);
+//       const checkInDateTime = new Date();
+//       checkInDateTime.setHours(h, m, s, 0);
+
+//       // Hitung batas waktu toleransi
+//       const [sh, sm, ss] = scheduleTime.split(":").map(Number);
+//       const scheduleWithTolerance = new Date();
+//       // Buat tanggal dummy dan set jamnya, lalu tambahkan toleransi
+//       scheduleWithTolerance.setHours(sh, sm + toleranceMinutes, ss, 0);
+
+//       if (checkInDateTime > scheduleWithTolerance) {
+//         attendanceStatus = "Terlambat";
+//       }
+
+//       // A. BUAT ENTRI BARU DI ATTENDANCES
+//       const newAttendance = await Attendances.create({
+//         userId,
+//         date: todayDate,
+//         checkIn: currentTime,
+//         checkInLocation: location,
+//         attendanceStatus: attendanceStatus,
+//       });
+
+//       // B. BUAT LOG UNTUK CHECK-IN
+//       await AttendanceLog.create({
+//         attendanceId: newAttendance.id,
+//         checkType: "IN",
+//         checkTime: fullCheckTime, // Waktu lengkap (DATE)
+//       });
+
+//       return res.json({
+//         msg: `Presensi masuk berhasil. Status: ${attendanceStatus}`,
+//         data: newAttendance,
+//       });
+
+//       // KASUS 2: ADA ENTRI, CHECK-IN SUDAH ADA, CHECK-OUT BELUM = CHECK-OUT
+//       // } else if (existingAttendance.checkIn && !existingAttendance.checkOut) {
+//     } else if (!existingAttendance.checkOut) {
+//       // A. UPDATE ENTRI DI ATTENDANCES
+//       existingAttendance.checkOut = currentTime;
+//       existingAttendance.checkOutLocation = location;
+//       // Status tidak perlu diubah saat check-out (status Terlambat/Hadir sudah ditetapkan saat check-in)
+//       await existingAttendance.save();
+
+//       // B. BUAT LOG UNTUK CHECK-OUT
+//       await AttendanceLog.create({
+//         attendanceId: existingAttendance.id,
+//         checkType: "OUT",
+//         checkTime: fullCheckTime, // Waktu lengkap (DATE)
+//       });
+
+//       return res.json({
+//         msg: "Presensi keluar berhasil",
+//         data: existingAttendance,
+//       });
+
+//       // KASUS 3: PRESENSI SUDAH LENGKAP
+//     } else if (existingAttendance.checkIn && existingAttendance.checkOut) {
+//       return res.status(400).json({
+//         msg: "Presensi sudah lengkap hari ini (Masuk dan Keluar) SCAN ATTENDANCE.",
+//       });
+
+//       // KASUS 4: DATA TIDAK KONSISTEN (misal: checkIn NULL tapi ada data)
+//     } else {
+//       return res.status(500).json({
+//         msg: "Data presensi tidak konsisten, hubungi administrator.",
+//       });
+//     }
+//   } catch (err) {
+//     console.error(err);
+//     // Tangkap error spesifik seperti JWT atau Sequelize jika diperlukan
+//     let errorMessage = "Gagal scan QR";
+//     if (err.name === "JsonWebTokenError") {
+//       errorMessage = "Token QR tidak valid.";
+//     } else if (err.message) {
+//       errorMessage = err.message;
+//     }
+
+//     return res.status(500).json({ msg: errorMessage, error: err.message });
+//   }
+// };

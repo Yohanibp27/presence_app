@@ -1,0 +1,785 @@
+// USER
+### all users
+GET http://localhost:3000/users
+Headers:
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MiwibmlwIjoiMTIzNDU2Nzg5MCIsImVtYWlsIjoieW9oYW5pc2VwcmluaUBnbWFpbC5jb20iLCJyb2xlIjoiQWRtaW4iLCJpYXQiOjE3NjMwNzY1MTMsImV4cCI6MTc2MzY4MTMxM30.ydMIA0TU1G2BYhoRnrOSRIUFKviE8GcgpKSxeiRAayE
+
+### user by id
+GET http://localhost:3000/users/2
+### search user by nip
+GET http://localhost:3000/users/search?q=5019980410202106
+### search user by name
+GET http://localhost:3000/users/search?q=yohani%
+### create user: make sure the empId and email are unique
+POST http://localhost:3000/users
+Content-Type: application/json
+
+{
+    "nip":"67899",
+    "firstName": "nama depan",
+    "middleName": "nama tengah",
+    "lastName": "nama belakang",
+    "departmentId": 1,
+    "divisionId": 1,
+    "professionId": 1,
+    "positionId": 1,
+    "email": "user@gmail.com",
+    "phone": "081234567890",
+    "joinDate": "2025-09-20",
+    "workShiftId": 1,
+    "status": "Cuti",
+    "roleId": 5,
+    "password": "user123"
+}
+
+#  lama
+# {
+#     "name": "ADMINNN",
+#     "empId": "ADM003",
+#     "department": "Bingfung",
+#     "position": "IT",    
+#     "email": "adminnn@example.com",
+#     "phone": "091234567890",
+#     "joinDate": "2023-01-15",
+#     "workShift": "pagi",
+#     "status": "aktif",
+#     "role": "admin",
+#     "password": "admin123"
+# }
+
+# {
+#     "name": "Jane Doe",
+#     "empId": "EMP001",
+#     "department": "Renmin",
+#     "position": "Perawat",    
+#     "email": "jane.doe@example.com",
+#     "phone": "091234567890",
+#     "joinDate": "2023-01-15",
+#     "workShift": "pagi",
+#     "status": "aktif",
+#     "role": "user",
+#     "password": "nurse123"
+# }
+
+# {
+#     "name": "Yohani",
+#     "empId": "EMP002",
+#     "department": "Bingfung",
+#     "position": "TI",    
+#     "email": "yohani@gmail.com",
+#     "phone": "091234567890",
+#     "joinDate": "2023-01-15",
+#     "workShift": "pagi",
+#     "status": "aktif",
+#     "role": "admin",
+#     "password": "yohani123"
+# }
+
+### update by id
+PUT http://localhost:3000/users/15
+Headers:
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MTUsIm5pcCI6IjExMjIzMzQ0NTUiLCJlbWFpbCI6Im5hbWFAZXhhbXBsZS5jb20iLCJyb2xlIjoiVXNlciIsImlhdCI6MTc2MTU0NjAwMCwiZXhwIjoxNzYyMTUwODAwfQ.e9R9sqKF42991WrfnLs1m3J9cQW-fHjP8uEdYHecsQc
+Content-Type: application/json
+
+{
+    "nip":"1122334455",
+    "firstName": "gelar",
+    "middleName": "nama",
+    "lastName": "belakang",
+    "professionId": 11,
+    "positionId": 1,
+    "email": "namaku@example.com",
+    "phone": "081234567890",
+    "joinDate": "2025-10-27",
+    "workShiftId": 2,
+    "employmentType": "Shift",
+    "status": "Aktif",
+    "roleId": 5,
+    "password": "namaku12345"
+}
+
+### update by nip
+PUT http://localhost:3000/users/nip/12345
+Content-Type: application/json
+
+{
+    "nip":"12345",
+    "firstName": "nama depan update akhir",
+    "middleName": "nama tengah",
+    "lastName": "nama belakang",
+    "positionId": 22,
+    "professionId": 14,
+    "email": "user@gmail.com",
+    "phone": "081234567890",
+    "joinDate": "2025-09-20",
+    "workShiftId": 1,
+    "status": "Cuti",
+    "roleId": 5,
+    "password": "user123"
+}
+
+### delete by id
+DELETE http://localhost:3000/users/50
+
+### delete by nip (belum buat)
+DELETE http://localhost:3000/users/nip/12345
+# {
+#     "email": "yohaniseprini@gmail.com",
+#     "password": "yohaniseprini"
+# }
+
+#
+#
+# 
+// AUTHENTICATION
+### login admin
+POST http://localhost:3000/login
+Content-Type: application/json
+
+{
+    "nip": "1234567890",
+    "password": "yohani"
+}
+
+### login user
+POST http://localhost:3000/login
+Content-Type: application/json
+
+{
+    "nip":"5019961217202006",
+    "password":"Adika123",
+    "device": "mobile"
+}
+
+# {
+#     "nip":"5019921111202006",
+#     "password":"Ropansah123",
+#     "device": "mobile"
+# }
+
+# {
+#     "nip":"0987654321",
+#     "password":"Nuramalia123",
+#     "device": "mobile"
+# }
+
+# {
+#     "nip":"5019910501201705",
+#     "password":"inda123",
+#     "device": "mobile"
+# }
+
+### stay logged in
+GET http://localhost:3000/stay
+Headers:
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MTcsIm5pcCI6IjA5ODc2NTQzMjEiLCJlbWFpbCI6Im51cmFtYWxpYUBleGFtcGxlLmNvbSIsInJvbGUiOiJVc2VyIiwiaWF0IjoxNzYzNjI2OTUwLCJleHAiOjE3NjQyMzE3NTB9.ZGyRRFMyxoxUGmITMn3qvA39kYzd3F0U8wcIgRzarM0
+
+### logout
+DELETE http://localhost:3000/logout
+
+### forgot password
+POST http://localhost:3000/forgot-password
+Content-Type: application/json
+
+{
+  "email": "keni@gmail.com"
+}
+
+### reset password (ganti <token> dengan token dari email)
+GET http://localhost:5173/reset-password/
+<eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MiwiZW1haWwiOiJ5b2hhbmlzZXByaW5pQGdtYWlsLmNvbSIsInJvbGUiOiJBZG1pbiIsImlhdCI6MTc1OTEyMTc5OSwiZXhwIjoxNzU5MTUwNTk5fQ.7d_piy70Oo4lk4UeI78my9rD6gdR0Z0WNVyJBGeNhf8>
+
+
+#
+#
+#
+// DEPARTMENT
+### all departments
+GET http://localhost:3000/departments
+
+###
+GET http://localhost:3000/departments/1
+
+###
+POST http://localhost:3000/departments
+Content-Type: application/json
+
+{
+    "name": "WWWW"
+}
+
+###
+PUT http://localhost:3000/departments/13
+Content-Type: application/json
+
+{
+    "name": "WWW UPDATED!!!"
+}
+###
+DELETE http://localhost:3000/departments/13
+
+
+#
+#
+#
+// DIVISI / UNIT
+### 
+GET http://localhost:3000/divisions
+Headers:
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MiwibmlwIjoiMTIzNDU2Nzg5MCIsImVtYWlsIjoieW9oYW5pc2VwcmluaUBnbWFpbC5jb20iLCJyb2xlIjoiQWRtaW4iLCJpYXQiOjE3NjA4NjU2MDUsImV4cCI6MTc2MTQ3MDQwNX0.ZvVrPBMDH_tIKVKuYWazEKdTqvvxbEjTFeTzvcAaKs8
+###
+GET http://localhost:3000/divisions?departmentId=1
+
+###
+GET http://localhost:3000/divisions/1
+
+###
+POST http://localhost:3000/divisions
+Content-Type: application/json
+
+{
+    "name": "TAMBAH DIVISI",
+    "departmentId": 1
+}
+
+###
+PUT http://localhost:3000/division/13
+Content-Type: application/json
+
+{
+    "name": "UPDATE DIVISI",
+    "departmentId": 2
+}
+###
+DELETE http://localhost:3000/divisions/13
+
+
+#
+#
+#
+// POSITION
+###
+GET http://localhost:3000/positions
+Headers:
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MiwibmlwIjoiMTIzNDU2Nzg5MCIsImVtYWlsIjoieW9oYW5pc2VwcmluaUBnbWFpbC5jb20iLCJyb2xlIjoiQWRtaW4iLCJpYXQiOjE3NjI4MzIwOTEsImV4cCI6MTc2MzQzNjg5MX0.j-yNHhOiz2BOshiaStsIBTYXO5Er2rneLGSj6BTM1Ig
+###
+GET http://localhost:3000/positions?divisionId=2
+Headers:
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MiwibmlwIjoiMTIzNDU2Nzg5MCIsImVtYWlsIjoieW9oYW5pc2VwcmluaUBnbWFpbC5jb20iLCJyb2xlIjoiQWRtaW4iLCJpYXQiOjE3NjA4NjU2MDUsImV4cCI6MTc2MTQ3MDQwNX0.ZvVrPBMDH_tIKVKuYWazEKdTqvvxbEjTFeTzvcAaKs8
+
+###
+GET http://localhost:3000/positions/1
+
+###
+POST http://localhost:3000/positions
+Content-Type: application/json
+
+{
+    "name": "Rehabilitasi Medik",
+    "divisionId": 1
+}
+
+###
+PUT http://localhost:3000/positions/101
+Content-Type: application/json
+
+{
+    "name": "Rehabilitasi Medik UPDATED!!!",
+    "divisionId": 2
+}
+###
+DELETE http://localhost:3000/positions/101
+
+
+#
+#
+#
+// PROFESSION
+###
+GET http://localhost:3000/professions
+
+###
+GET http://localhost:3000/professions/3
+
+###
+POST http://localhost:3000/professions
+Headers:
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MiwibmlwIjoiMTIzNDU2Nzg5MCIsImVtYWlsIjoieW9oYW5pc2VwcmluaUBnbWFpbC5jb20iLCJyb2xlIjoiQWRtaW4iLCJpYXQiOjE3NjAzNzU4NjUsImV4cCI6MTc2MDk4MDY2NX0.EAnFE-g4xhRvxFxh-OUqarXqWl7xMa0bIb7_WHTGOpA
+Content-Type: application/json
+
+{
+    "name": "TAMBAH PROFESI"
+}
+
+###
+PUT http://localhost:3000/professions/24
+Headers:
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MiwibmlwIjoiMTIzNDU2Nzg5MCIsImVtYWlsIjoieW9oYW5pc2VwcmluaUBnbWFpbC5jb20iLCJyb2xlIjoiQWRtaW4iLCJpYXQiOjE3NjAwOTM0NjQsImV4cCI6MTc2MDEyMjI2NH0.MY3CtX4VVyJGpydfsOrV2oBDmwgps7fOWBnJ12Hx1iI
+Content-Type: application/json
+
+{
+    "name": "UPDATE PROFESI"
+}
+###
+DELETE http://localhost:3000/professions/18
+
+#
+#
+#
+// ROLE
+###
+GET http://localhost:3000/roles
+
+###
+GET http://localhost:3000/roles/1
+
+### ga bisa tambah role baru karena pake enum
+POST http://localhost:3000/roles
+Content-Type: application/json
+
+{
+    "name": "TAMBAH ROLE"
+}
+
+### ga bisa update role karena pake enum
+PUT http://localhost:3000/roles/8
+Content-Type: application/json
+
+{
+    "name": "UPDATE ROLE"
+}
+### JANGAN DI KLIK SOALNYA ROLE UDAH PAS
+DELETE http://localhost:3000/roles/8
+
+#
+#
+#
+// WORK SHIFT
+###
+GET http://localhost:3000/workshifts
+Headers:
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MiwibmlwIjoiMTIzNDU2Nzg5MCIsImVtYWlsIjoieW9oYW5pc2VwcmluaUBnbWFpbC5jb20iLCJyb2xlIjoiQWRtaW4iLCJpYXQiOjE3NjA0MzUwMDQsImV4cCI6MTc2MTAzOTgwNH0.MNUqNpwxUn1Qnt5viD3_VXwM6uHVeUpoxrIn9glLd08
+###
+GET http://localhost:3000/workshifts/3
+
+###
+POST http://localhost:3000/workshifts
+Content-Type: application/json
+
+{
+    "name": "Malam",
+    "startTime": "19:00:00",
+    "endTime": "07:00:00"
+}
+
+###
+PUT http://localhost:3000/workshifts/6
+Content-Type: application/json
+
+{
+    "name": "Malam (01.00 - 07.00)",
+    "startTime": "00:00:00",
+    "endTime": "00:00:00"
+}
+
+###
+DELETE http://localhost:3000/workshifts/6
+
+#
+#
+#
+// ATTENDANCE
+### all attendances
+GET http://localhost:3000/attendances
+Headers:
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MiwibmlwIjoiMTIzNDU2Nzg5MCIsImVtYWlsIjoieW9oYW5pc2VwcmluaUBnbWFpbC5jb20iLCJyb2xlIjoiQWRtaW4iLCJpYXQiOjE3NjA4NjU2MDUsImV4cCI6MTc2MTQ3MDQwNX0.ZvVrPBMDH_tIKVKuYWazEKdTqvvxbEjTFeTzvcAaKs8
+
+### attendance by id
+GET http://localhost:3000/attendances/1
+Headers:
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MiwiZW1haWwiOiJ5b2hhbmlzZXByaW5pQGdtYWlsLmNvbSIsInJvbGUiOiJBZG1pbiIsImlhdCI6MTc1OTY4MzU4NSwiZXhwIjoxNzU5NzEyMzg1fQ.fazj4iDrPVVnqVQDZLOG5-8quS_NIbFandKhYEwXexQ
+
+### search attendance by nip
+GET http://localhost:3000/attendances/search?q=1234567890
+Headers:
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MiwiZW1haWwiOiJ5b2hhbmlzZXByaW5pQGdtYWlsLmNvbSIsInJvbGUiOiJBZG1pbiIsImlhdCI6MTc1OTY4MzU4NSwiZXhwIjoxNzU5NzEyMzg1fQ.fazj4iDrPVVnqVQDZLOG5-8quS_NIbFandKhYEwXexQ
+
+### search attendance by name (belum jalan)
+GET http://localhost:3000/attendances/search?q=Yohani%20
+Headers:
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MiwiZW1haWwiOiJ5b2hhbmlzZXByaW5pQGdtYWlsLmNvbSIsInJvbGUiOiJBZG1pbiIsImlhdCI6MTc1OTY4MzU4NSwiZXhwIjoxNzU5NzEyMzg1fQ.fazj4iDrPVVnqVQDZLOG5-8quS_NIbFandKhYEwXexQ
+
+### attendance by userId: semua role bisa menambahkan data presensi
+POST http://localhost:3000/attendances
+Content-Type: application/json
+
+{
+    "userId": 1,
+    "date": "2025-09-20",
+    "timeIn": "08:00:00",
+    "timeOut": "17:00:00",
+    "statusAttend": "Hadir",
+    "notes": "oleh USER 1"
+}
+
+### update by id (hanya admin yang bisa mengedit data presensi)
+PUT http://localhost:3000/attendances/3
+Content-Type: application/json
+
+{
+    "date": "2025-09-20",
+    "timeIn": "08:00:00",
+    "timeOut": "17:00:00",
+    "statusAttend": "Hadir",
+    "notes": "Updated oleh user"
+}
+
+### delete by id (hanya admin yang bisa menghapus data presensi)
+DELETE http://localhost:3000/attendances/5
+
+#
+#
+#
+// ATTENDANCE LOG
+### all attendance logs
+GET http://localhost:3000/attendance-logs
+
+###
+POST http://localhost:3000/attendance-log
+Content-Type: application/json
+
+{
+    "checkType": "IN",
+    "checkTime": "2025-09-20 08:00:00",
+    "attendanceId": 1
+}
+
+// NYOBA SCAN ATTENDANCE
+### Presensi Masuk
+POST http://localhost:3000/attendance/scan
+Content-Type: application/json
+
+{
+  "userId": 1,
+  "type": "IN"
+}
+
+### Presensi Pulang
+POST http://localhost:3000/attendance/scan
+Content-Type: application/json
+
+{
+  "userId": 1,
+  "type": "OUT"
+}
+
+###
+get http://localhost:3000/daily-qr
+
+#
+#
+#
+### shifts assigments
+get http://localhost:3000/shifts
+Headers:
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MiwibmlwIjoiMTIzNDU2Nzg5MCIsImVtYWlsIjoieW9oYW5pc2VwcmluaUBnbWFpbC5jb20iLCJyb2xlIjoiQWRtaW4iLCJpYXQiOjE3NjQ1MjU2MDksImV4cCI6MTc2NTEzMDQwOX0._48PyW2GN2ksucH5MsLUFNS56Ex-6rnASFDqUReNEI0
+
+### shift assigment by id 
+get http://localhost:3000/shifts/1
+
+### shift assigment by id user
+get http://localhost:3000/shifts/user/226
+Headers:
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MjI2LCJuaXAiOiI1MDE5OTMxMjEyMjAyMDA2IiwiZW1haWwiOiJoYXJ0b21vQGV4YW1wbGUuY29tIiwicm9sZSI6IlVzZXIiLCJpYXQiOjE3NjM4OTA0OTEsImV4cCI6MTc2NDQ5NTI5MX0.4cfy2zVJsUzLWhzpSbP0zaWMjSVITVSy-O_CRIn3PPM
+
+### create shift assigment 
+post http://localhost:3000/shifts
+Headers:
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MiwibmlwIjoiMTIzNDU2Nzg5MCIsImVtYWlsIjoieW9oYW5pc2VwcmluaUBnbWFpbC5jb20iLCJyb2xlIjoiQWRtaW4iLCJpYXQiOjE3NjE2MTI2MDgsImV4cCI6MTc2MjIxNzQwOH0.BdS3BLZihb6e_lXN3XyvGUWKprxx7IQaK2IMrMmIbtM
+Content-Type: application/json
+
+{
+  "userId": 5,
+  "workShiftId": 3,
+  "date": "2025-10-28"
+}
+
+### update shift assigment 
+put http://localhost:3000/shifts/37
+Headers:
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MiwibmlwIjoiMTIzNDU2Nzg5MCIsImVtYWlsIjoieW9oYW5pc2VwcmluaUBnbWFpbC5jb20iLCJyb2xlIjoiQWRtaW4iLCJpYXQiOjE3NjMwOTAwNjQsImV4cCI6MTc2MzY5NDg2NH0.zAKR0Av-yoLmb4g3mcPQQYP5OnBL6u2EpIHioGgIrNE
+Content-Type: application/json
+
+{
+  "userId": 5,
+  "workShiftId": 2,
+  "date": "2025-11-12"
+}
+
+### delete shift assigment 
+delete http://localhost:3000/shifts/21
+Headers:
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MiwibmlwIjoiMTIzNDU2Nzg5MCIsImVtYWlsIjoieW9oYW5pc2VwcmluaUBnbWFpbC5jb20iLCJyb2xlIjoiQWRtaW4iLCJpYXQiOjE3NjE2MTI2MDgsImV4cCI6MTc2MjIxNzQwOH0.BdS3BLZihb6e_lXN3XyvGUWKprxx7IQaK2IMrMmIbtM
+
+### Approve Shift Exchange
+PUT http://localhost:3000/1/approve
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MiwibmlwIjoiMTIzNDU2Nzg5MCIsImVtYWlsIjoieW9oYW5pc2VwcmluaUBnbWFpbC5jb20iLCJyb2xlIjoiQWRtaW4iLCJpYXQiOjE3NjI5MzQwODYsImV4cCI6MTc2MzUzODg4Nn0.PKUr-1S3qk2tkIBmLJODeOeCTY4x-VI9gbpx1rDlhgc
+Content-Type: application/json
+
+{
+  "approverId": 2, 
+  "notes": "Disetujui karena alasan pribadi yang valid"
+}
+
+### Reject Shift Exchange
+PUT http://localhost:3000/1/reject
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MiwibmlwIjoiMTIzNDU2Nzg5MCIsImVtYWlsIjoieW9oYW5pc2VwcmluaUBnbWFpbC5jb20iLCJyb2xlIjoiQWRtaW4iLCJpYXQiOjE3NjI5MzQwODYsImV4cCI6MTc2MzUzODg4Nn0.PKUr-1S3qk2tkIBmLJODeOeCTY4x-VI9gbpx1rDlhgc
+Content-Type: application/json
+
+{
+  "approverId": 2,
+  "reason": "Tidak dapat disetujui karena bentrok jadwal operasi"
+}
+
+### opsi tukar shift
+GET http://localhost:3000/shifts/exchange-options?shiftId=55
+Headers:
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6NTUsIm5pcCI6IjUwMjAwMDA3MDgyMDIwMDYiLCJlbWFpbCI6ImFtbWFyQGV4YW1wbGUuY29tIiwicm9sZSI6IlVzZXIiLCJpYXQiOjE3NjM3OTMzMDAsImV4cCI6MTc2NDM5ODEwMH0.yaCPCdOhV7ww0nhQwyVZnfVbMNloWbTDiaYqB0LyQAc
+
+
+### IMPORT Shift Assigments / jadwal shift karyawan (EXCEL DAN CSV)
+POST http://localhost:3000/shifts/import
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MiwibmlwIjoiMTIzNDU2Nzg5MCIsImVtYWlsIjoieW9oYW5pc2VwcmluaUBnbWFpbC5jb20iLCJyb2xlIjoiQWRtaW4iLCJpYXQiOjE3NjQ1NjA3MTksImV4cCI6MTc2NTE2NTUxOX0.Wmi2TbV2Psxj6WRV5I3op14LH3yXIHT5cBxkwE0kFVU
+Content-Type: multipart/form-data; boundary=----FormBoundary
+
+------FormBoundary
+Content-Disposition: form-data; name="file"; filename="Jadwal_Karyawan.csv"
+Content-Type: text/csv
+
+< ./Jadwal_Karyawan.csv
+------FormBoundary--
+# Penjelasan:
+# < ./shift_assignments.csv → otomatis memasukkan isi file CSV
+# boundary bebas, asal sama antara atas & bawah
+# name="file" → harus sama seperti di backend (biasanya pakai multer single("file"))
+
+###
+POST http://localhost:3000/shifts/import
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MiwibmlwIjoiMTIzNDU2Nzg5MCIsImVtYWlsIjoieW9oYW5pc2VwcmluaUBnbWFpbC5jb20iLCJyb2xlIjoiQWRtaW4iLCJpYXQiOjE3NjQ1NjA3MTksImV4cCI6MTc2NTE2NTUxOX0.Wmi2TbV2Psxj6WRV5I3op14LH3yXIHT5cBxkwE0kFVU
+Content-Type: multipart/form-data; boundary=----FormBoundary
+
+------FormBoundary
+Content-Disposition: form-data; name="file"; filename="shift_assignments.xlsx"
+Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
+
+< ./shift_assignments.xlsx
+------FormBoundary--
+
+# ### IMPORT Shift Assigments
+# POST http://localhost:3000/shifts/import
+# Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MiwibmlwIjoiMTIzNDU2Nzg5MCIsImVtYWlsIjoieW9oYW5pc2VwcmluaUBnbWFpbC5jb20iLCJyb2xlIjoiQWRtaW4iLCJpYXQiOjE3NjQ1NjA3MTksImV4cCI6MTc2NTE2NTUxOX0.Wmi2TbV2Psxj6WRV5I3op14LH3yXIHT5cBxkwE0kFVU
+# Content-Type: multipart/form-data
+
+# --form "file=@C:/Users/HP/Downloads/Jadwal Karyawan.csv"
+
+# ### IMPORT Shift Assigments
+# POST http://localhost:3000/shifts/import
+# Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MiwibmlwIjoiMTIzNDU2Nzg5MCIsImVtYWlsIjoieW9oYW5pc2VwcmluaUBnbWFpbC5jb20iLCJyb2xlIjoiQWRtaW4iLCJpYXQiOjE3NjQ1NjA3MTksImV4cCI6MTc2NTE2NTUxOX0.Wmi2TbV2Psxj6WRV5I3op14LH3yXIHT5cBxkwE0kFVU
+
+# --form "file=@C:/Users/HP/Downloads/Jadwal Karyawan.csv"
+
+### SUCCESS IMPORT
+POST http://localhost:3000/shifts/import
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MiwibmlwIjoiMTIzNDU2Nzg5MCIsImVtYWlsIjoieW9oYW5pc2VwcmluaUBnbWFpbC5jb20iLCJyb2xlIjoiQWRtaW4iLCJpYXQiOjE3NjQ1NjA3MTksImV4cCI6MTc2NTE2NTUxOX0.Wmi2TbV2Psxj6WRV5I3op14LH3yXIHT5cBxkwE0kFVU
+Content-Type: multipart/form-data; boundary=CustomBoundary
+
+--CustomBoundary
+Content-Disposition: form-data; name="file"; filename="Jadwal Karyawan.csv"
+Content-Type: text/csv
+
+< C:/Users/HP/Downloads/Jadwal Karyawan.csv
+--CustomBoundary--
+
+
+###
+POST http://localhost:3000/shifts/import
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MiwibmlwIjoiMTIzNDU2Nzg5MCIsImVtYWlsIjoieW9oYW5pc2VwcmluaUBnbWFpbC5jb20iLCJyb2xlIjoiQWRtaW4iLCJpYXQiOjE3NjQ1NjA3MTksImV4cCI6MTc2NTE2NTUxOX0.Wmi2TbV2Psxj6WRV5I3op14LH3yXIHT5cBxkwE0kFVU
+Content-Type: multipart/form-data; boundary=boundary123
+
+--boundary123
+Content-Disposition: form-data; name="file"; filename="Jadwal Karyawan.csv"
+Content-Type: text/csv
+
+< C:/Users/HP/Downloads/Jadwal Karyawan.csv
+--boundary123--
+
+
+
+
+#
+#
+#
+### CREATE SHIFT EXCHANGE
+post http://localhost:3000/shift-exchanges/request
+Headers:
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MjEzLCJuaXAiOiI1MDE5OTIxMTExMjAyMDA2IiwiZW1haWwiOiJyb3BhbnNhaEBleGFtcGxlLmNvbSIsInJvbGUiOiJVc2VyIiwiaWF0IjoxNzY0NjY4NTgyLCJleHAiOjE3NjUyNzMzODJ9.6FVMreQLZ11NanZ6s0BOVp-XD-K-naTYO6xbKD6f71s
+Content-Type: application/json
+
+{
+  "requesterId": 213,
+  "requesterShiftId": 71,
+  "partnerId": 32,
+  "partnerShiftId": 70,
+  "reason": "Acara keluarga",
+}
+
+
+### SHIFT EXCHANGE
+put http://localhost:3000/approve/29
+Headers:
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MiwibmlwIjoiMTIzNDU2Nzg5MCIsImVtYWlsIjoieW9oYW5pc2VwcmluaUBnbWFpbC5jb20iLCJyb2xlIjoiQWRtaW4iLCJpYXQiOjE3NjM2MzEyNzEsImV4cCI6MTc2NDIzNjA3MX0.EWjEMEbfqFNcwgoPXI4OLK3O_eToE8hAehJAza0u8_M
+Content-Type: application/json
+
+{
+    "action": "approve"  
+    // atau 
+    // "action": "reject"
+}
+
+### ALL SHIFT EXCHANGE
+GET http://localhost:3000/shift-exchanges
+Headers:
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MiwibmlwIjoiMTIzNDU2Nzg5MCIsImVtYWlsIjoieW9oYW5pc2VwcmluaUBnbWFpbC5jb20iLCJyb2xlIjoiQWRtaW4iLCJpYXQiOjE3NjU5NTY5MDUsImV4cCI6MTc2NjU2MTcwNX0.-yqaGy0Ts6pD9qwb_kLIXVzIPBrEGgJacUA3Hw0Z0oM
+
+### 
+GET http://localhost:3000/all-shift-exchanges
+Headers:
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MjEzLCJuaXAiOiI1MDE5OTIxMTExMjAyMDA2IiwiZW1haWwiOiJyb3BhbnNhaEBleGFtcGxlLmNvbSIsInJvbGUiOiJVc2VyIiwiaWF0IjoxNzY0NjY4NTgyLCJleHAiOjE3NjUyNzMzODJ9.6FVMreQLZ11NanZ6s0BOVp-XD-K-naTYO6xbKD6f71s
+
+###
+get http://localhost:3000/shift-exchanges/exchange-options?shiftId=1
+Headers:
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MiwibmlwIjoiMTIzNDU2Nzg5MCIsImVtYWlsIjoieW9oYW5pc2VwcmluaUBnbWFpbC5jb20iLCJyb2xlIjoiQWRtaW4iLCJpYXQiOjE3NjI5MzQwODYsImV4cCI6MTc2MzUzODg4Nn0.PKUr-1S3qk2tkIBmLJODeOeCTY4x-VI9gbpx1rDlhgc
+
+### CANCEL SHIFT EXCHANGE DARI USER YANG MENGAJUKAN 
+PUT http://localhost:3000/shift-exchanges/cancel/ID_PERTUKARAN
+Authorization: Bearer <token>
+Content-Type: application/json
+
+{
+  "message": "Pengajuan pertukaran shift telah dibatalkan",
+  "data": {
+    "id": 12,
+    "status": "Dibatalkan"
+  }
+}
+
+### HAPUS SHIFT EXCHANGE DARI ADMIN
+DELETE http://localhost:3000/shift-exchanges/ID_PERTUKARAN
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MiwibmlwIjoiMTIzNDU2Nzg5MCIsImVtYWlsIjoieW9oYW5pc2VwcmluaUBnbWFpbC5jb20iLCJyb2xlIjoiQWRtaW4iLCJpYXQiOjE3NjQ2NTg2MTQsImV4cCI6MTc2NTI2MzQxNH0.T-mHb5v6uMEJkr47q7NtAzQ-cm2U4G89I7swkubZ-LM
+
+
+
+#
+#
+# USER ACTIVITIES
+### GET ALL
+GET http://localhost:3000/activities
+Authorization: Bearer 
+
+### Get My Activities
+GET http://localhost:3000/activities/me
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MjIsIm5pcCI6IjUwMTk5NjEyMTcyMDIwMDYiLCJlbWFpbCI6ImFkaWthQGV4YW1wbGUuY29tIiwicm9sZSI6IlVzZXIiLCJpYXQiOjE3NjQ4MTk4OTAsImV4cCI6MTc2NTQyNDY5MH0.cdQV8l2h-eFaP5lYMClrFEggbt3yhu8JKG7GB9hzLBk
+
+
+### Get My Activities FILTERED
+GET http://localhost:3000/activities/me/filtered
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MjIsIm5pcCI6IjUwMTk5NjEyMTcyMDIwMDYiLCJlbWFpbCI6ImFkaWthQGV4YW1wbGUuY29tIiwicm9sZSI6IlVzZXIiLCJpYXQiOjE3NjQ4MTk4OTAsImV4cCI6MTc2NTQyNDY5MH0.cdQV8l2h-eFaP5lYMClrFEggbt3yhu8JKG7GB9hzLBk
+
+### Get Activity By ID
+GET http://localhost:3000/activities/1
+Authorization: Bearer 
+
+### Create Activity
+POST http://localhost:3000/activities
+Content-Type: application/json
+Authorization: Bearer 
+
+{
+  "userId": 2,
+  "type": "Shift Swap",
+  "referenceId": 25,
+  "description": "Mengajukan permintaan tukar shift"
+}
+
+### Mark Activity As Read
+PUT http://localhost:3000/activities/1/read
+Authorization: Bearer 
+
+### Delete Activity
+DELETE http://localhost:3000/activities/1
+Authorization: Bearer 
+
+
+#
+#
+# JENIS PENGAJUAN
+###
+GET http://localhost:3000/leavetypes
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MiwibmlwIjoiMTIzNDU2Nzg5MCIsImVtYWlsIjoieW9oYW5pc2VwcmluaUBnbWFpbC5jb20iLCJyb2xlIjoiQWRtaW4iLCJpYXQiOjE3NjU4NzkxODksImV4cCI6MTc2NjQ4Mzk4OX0.NwMpWMrL6eiuLuJNLcikerDY9KMsTjl1buw9Jbf08T8
+
+
+#
+#
+# JENIS SUB PENGAJUAN
+###
+GET http://localhost:3000/leavesubtypes
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MiwibmlwIjoiMTIzNDU2Nzg5MCIsImVtYWlsIjoieW9oYW5pc2VwcmluaUBnbWFpbC5jb20iLCJyb2xlIjoiQWRtaW4iLCJpYXQiOjE3NjU4NzkxODksImV4cCI6MTc2NjQ4Mzk4OX0.NwMpWMrL6eiuLuJNLcikerDY9KMsTjl1buw9Jbf08T8
+
+###
+GET http://localhost:3000/leavesubtypes/1
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MiwibmlwIjoiMTIzNDU2Nzg5MCIsImVtYWlsIjoieW9oYW5pc2VwcmluaUBnbWFpbC5jb20iLCJyb2xlIjoiQWRtaW4iLCJpYXQiOjE3NjU4NzkxODksImV4cCI6MTc2NjQ4Mzk4OX0.NwMpWMrL6eiuLuJNLcikerDY9KMsTjl1buw9Jbf08T8
+
+
+
+
+
+#
+#
+# CRUDS PENGAJUAN
+### Get All Request
+GET http://localhost:3000/leaverequests
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MiwibmlwIjoiMTIzNDU2Nzg5MCIsImVtYWlsIjoieW9oYW5pc2VwcmluaUBnbWFpbC5jb20iLCJyb2xlIjoiQWRtaW4iLCJpYXQiOjE3NjU4NzkxODksImV4cCI6MTc2NjQ4Mzk4OX0.NwMpWMrL6eiuLuJNLcikerDY9KMsTjl1buw9Jbf08T8
+
+### Get Leave Request By ID
+GET http://localhost:3000/leaverequests/1
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MiwibmlwIjoiMTIzNDU2Nzg5MCIsImVtYWlsIjoieW9oYW5pc2VwcmluaUBnbWFpbC5jb20iLCJyb2xlIjoiQWRtaW4iLCJpYXQiOjE3NjU4NzkxODksImV4cCI6MTc2NjQ4Mzk4OX0.NwMpWMrL6eiuLuJNLcikerDY9KMsTjl1buw9Jbf08T8
+
+### Manager Approve
+PUT http://localhost:3000/leaverequests/1/manager/approve
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MiwibmlwIjoiMTIzNDU2Nzg5MCIsImVtYWlsIjoieW9oYW5pc2VwcmluaUBnbWFpbC5jb20iLCJyb2xlIjoiQWRtaW4iLCJpYXQiOjE3NjU4NzkxODksImV4cCI6MTc2NjQ4Mzk4OX0.NwMpWMrL6eiuLuJNLcikerDY9KMsTjl1buw9Jbf08T8
+
+### Manager Reject
+PUT http://localhost:3000/leaverequests/1/manager/reject
+Authorization: 
+
+### SDM Approve
+PUT http://localhost:3000/leaverequests/1/sdm/approve
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MiwibmlwIjoiMTIzNDU2Nzg5MCIsImVtYWlsIjoieW9oYW5pc2VwcmluaUBnbWFpbC5jb20iLCJyb2xlIjoiQWRtaW4iLCJpYXQiOjE3NjU4NzkxODksImV4cCI6MTc2NjQ4Mzk4OX0.NwMpWMrL6eiuLuJNLcikerDY9KMsTjl1buw9Jbf08T8
+
+### SDM Reject
+PUT http://localhost:3000/leaverequests/1/sdm/reject
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MiwibmlwIjoiMTIzNDU2Nzg5MCIsImVtYWlsIjoieW9oYW5pc2VwcmluaUBnbWFpbC5jb20iLCJyb2xlIjoiQWRtaW4iLCJpYXQiOjE3NjU4NzkxODksImV4cCI6MTc2NjQ4Mzk4OX0.NwMpWMrL6eiuLuJNLcikerDY9KMsTjl1buw9Jbf08T8
+
+### Create Leave Request (USER)
+POST http://localhost:3000/leaverequests
+Content-Type: application/json
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MiwibmlwIjoiMTIzNDU2Nzg5MCIsImVtYWlsIjoieW9oYW5pc2VwcmluaUBnbWFpbC5jb20iLCJyb2xlIjoiQWRtaW4iLCJpYXQiOjE3NjU4NzkxODksImV4cCI6MTc2NjQ4Mzk4OX0.NwMpWMrL6eiuLuJNLcikerDY9KMsTjl1buw9Jbf08T8
+
+{
+  "leaveTypeId": 1,
+  "leaveSubtypeId": 2,
+  "startDate": "2025-01-20",
+  "endDate": "2025-01-22",
+  "note": "Izin sakit demam"
+}

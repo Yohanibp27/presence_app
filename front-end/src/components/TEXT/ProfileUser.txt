@@ -1,0 +1,138 @@
+import { useSelector } from "react-redux";
+import avatar from "../../assets/avatar-user.jpg";
+import "../../style/UserProfile.css";
+
+const ProfileUser = () => {
+  const { user } = useSelector((state) => state.auth);
+
+  const formatJoinDate = (dateString) => {
+    if (!dateString) return "-";
+    const date = new Date(dateString);
+    return date.toLocaleDateString("id-ID", {
+      weekday: "long",
+      day: "2-digit",
+      month: "long",
+      year: "numeric",
+    });
+  };
+
+  if (!user) {
+    return <div className="container mt-5">Tidak ada data user.</div>;
+  }
+
+  return (
+    <div className="profile-page">
+      {/* Sidebar */}
+      <aside className="profile-sidebar">
+        <ul>
+          <li className="active">Profil</li>
+          <li>Keamanan</li>
+          <li>Notifikasi</li>
+          <li>Sistem</li>
+        </ul>
+      </aside>
+
+      {/* Profile Content */}
+      <main className="profile-main">
+        <div className="profile-header">
+          <div className="avatar-section">
+            <img src={avatar} alt="Profil" className="profile-avatar" />
+            <div>
+              <h2>
+                {user?.middleName || ""} {user?.lastName || ""}
+              </h2>
+              <p>
+                {user?.department?.name || "N/A"},{" "}
+                {user?.division?.name || "N/A"}
+              </p>
+            </div>
+          </div>
+          <button className="btn-edit">Edit Profil</button>
+        </div>
+
+        <div className="profile-form">
+          {/* Informasi Personal */}
+          <h3>Informasi Personal</h3>
+          <div className="form-grid">
+            <div>
+              <label>Nama Gelar Depan</label>
+              <input type="text" value={user?.firstName || ""} disabled />
+            </div>
+            <div>
+              <label>Nama Gelar Belakang</label>
+              <input type="text" value={user?.lastName || ""} disabled />
+            </div>
+            <div>
+              <label>NIP</label>
+              <input type="text" value={user?.nip || "-"} disabled />
+            </div>
+            <div>
+              <label>Email Address</label>
+              <input type="email" value={user?.email || "-"} disabled />
+            </div>
+            <div>
+              <label>Nomor Telepon</label>
+              <input type="text" value={user?.phone || "-"} disabled />
+            </div>
+            <div>
+              <label>User Role</label>
+              <input type="text" value={user?.role?.name || "-"} disabled />
+            </div>
+            <div>
+              <label>Departemen</label>
+              <input
+                type="text"
+                value={user?.department?.name || "-"}
+                disabled
+              />
+            </div>
+            <div>
+              <label>Divisi</label>
+              <input type="text" value={user?.division?.name || "-"} disabled />
+            </div>
+            <div>
+              <label>Jabatan</label>
+              <input type="text" value={user?.position?.name || "-"} disabled />
+            </div>
+            <div>
+              <label>Jam Kerja</label>
+              <input
+                type="text"
+                value={
+                  user?.workShift?.name
+                    ? `${
+                        user.workShift.name
+                      } (${user.workShift.startTime?.slice(
+                        0,
+                        5
+                      )} - ${user.workShift.endTime?.slice(0, 5)})`
+                    : "-"
+                }
+                disabled
+              />
+            </div>
+            <div>
+              <label>Status User</label>
+              <input type="text" value={user?.status || "-"} disabled />
+            </div>
+          </div>
+
+          {/* Informasi Tambahan */}
+          <h3>Informasi Tambahan</h3>
+          <div className="form-grid">
+            <div>
+              <label>Tanggal Bergabung</label>
+              <input
+                type="text"
+                value={formatJoinDate(user?.joinDate)}
+                disabled
+              />
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+};
+
+export default ProfileUser;

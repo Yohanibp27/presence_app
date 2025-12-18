@@ -1,0 +1,194 @@
+import User from "../models/UserModel.js";
+import bcrypt from "bcrypt";
+import Role from "../models/RoleModel.js";
+import Department from "../models/DepartmentModel.js";
+import Position from "../models/PositionModel.js";
+import Division from "../models/DivisionModel.js";
+import WorkShift from "../models/WorkShiftModel.js";
+
+export const Login = async (req, res) => {
+  try {
+    const user = await User.findOne({
+      where: {
+        email: req.body.email,
+      },
+    });
+    if (!user)
+      return res.status(404).json({ message: "Email atau Password Salah" });
+
+    if (!user) return res.status(404).json({ message: "User tidak ditemukan" });
+
+    const match = await bcrypt.compare(req.body.password, user.password);
+    if (!match) return res.status(400).json({ message: "Password salah!" });
+
+    // req.session.userId = user.id;
+
+    // const { id, name, empId, email, roleId, status } = user;
+    // req.session.user = { id, name, empId, email, roleId, status };
+    // res.status(200).json({ message: "Login Berhasil", data: req.session.user });
+    // // res.status(200).json({
+    // //   message: "Login Berhasil...",
+    // //   user: { id, name, empId, email, roleId, status },
+    // // });
+
+    const role = await Role.findOne({
+      attributes: ["name"],
+      where: { id: user.roleId },
+    });
+
+    if (!role) return res.status(404).json({ message: "Role tidak ditemukan" });
+
+    const allowedRoles = ["Admin", "Super Admin", "Supervisor", "Manager"];
+    if (!allowedRoles.includes(role.name)) {
+      return res.status(403).json({ message: "Akses ditolak!" });
+    }
+
+    // ✅ Simpan session
+    req.session.userId = user.id;
+    req.session.user = {
+      id: user.id,
+      firstName: user.firstName,
+      middleName: user.middleName,
+      lastName: user.lastName,
+      nip: user.nip,
+      email: user.email,
+      role: role.name,
+      status: user.status,
+    };
+
+    res.status(200).json({
+      message: "Login Berhasil",
+      data: req.session.user,
+    });
+  } catch (e) {
+    console.error(e);
+    res.status(500).json({ message: "Gagal login", error: e.message });
+  }
+};
+
+export const StayLoggedIn = async (req, res) => {
+  try {
+    if (!req.session.userId) {
+      return res
+        .status(401)
+        .json({ message: "Silakan masuk untuk mengakses halaman ini" });
+    }
+
+    const user = await User.findOne({
+      attributes: [
+        "id",
+        "firstName",
+        "middleName",
+        "lastName",
+        "nip",
+        "email",
+        "phone",
+        "joinDate",
+        "status",
+        "password",
+      ],
+      where: {
+        id: req.session.userId,
+      },
+      include: [
+        { model: Department, attributes: ["name"] },
+        { model: Division, attributes: ["name"] },
+        { model: Position, attributes: ["name"] },
+        { model: WorkShift, attributes: ["name", "startTime", "endTime"] },
+        { model: Role, attributes: ["name"] },
+      ],
+    });
+
+    if (!user) {
+      return res.status(404).json({ message: "User tidak ditemukan" });
+    }
+
+    // const role = user.Role ? user.Role.name : "User";
+
+    // const userDataForSession = {
+    //   id: user.id,
+    //   firstName: user.firstName,
+    //   middleName: user.middleName,
+    //   lastName: user.lastName,
+    //   nip: user.nip,
+    //   email: user.email,
+    //   status: user.status,
+
+    //   // Data relasi (dikirim sebagai objek penuh agar komponen User.js dapat mengaksesnya)
+    //   Role: user.Role,
+    //   Department: user.Department,
+    //   Division: user.Division,
+    //   Position: user.Position,
+    //   WorkShift: user.WorkShift,
+
+    //   // Role nama string untuk otorisasi di middleware/controller lain
+    //   role: role,
+    // };
+    // req.session.user = userDataForSession;
+    //   res.status(200).json(userDataForSession);
+
+    req.session.user = user; // simpan di session
+    res.status(200).json(user);
+  } catch (e) {
+    console.error(e);
+    res
+      .status(500)
+      .json({ message: "Gagal memverifikasi sesi", error: e.message });
+  }
+};
+
+export const LogOut = async (req, res) => {
+  try {
+    req.session.destroy((e) => {
+      if (e) {
+        return res.status(400).json({ message: "Gagal log out" });
+      }
+      res.status(200).json({ message: "Log out berhasil" });
+    });
+  } catch (e) {
+    console.error(e);
+    res.status(500).json({ message: "Gagal log out", error: e.message });
+  }
+};
+
+// import User from "../models/UserModel.js";
+// // import Attendance from "../models/AttendanceModel.js";
+// import bcrypt from "bcrypt";
+
+// export const Login = async (req, res) => {
+//   const user = await User.findOne({
+//     where: {
+//       email: req.body.email,
+//     },
+//   });
+//   if (!user) return res.status(404).json({ message: "User tidak ditemukan" });
+
+//   const match = await bcrypt.compare(req.body.password, user.password);
+//   if (!match) return res.status(400).json({ message: "Password salah!" });
+//   req.session.userId = user.id;
+
+//   const { id, name, email, role } = user;
+//   req.session.user = { id, name, email, role };
+//   res.status(200).json({ message: "Login Berhasil!", user: req.session.user });
+// };
+
+// export const StayLoggedIn = async (req, res) => {
+//   if (!req.session.userId)
+//     return res.status(401).json({ message: "Mohon login ke akun Anda!" });
+
+//   const user = await User.findOne({
+//     attributes: ["id", "name", "email", "role"],
+//     where: {
+//       id: req.session.userId,
+//     },
+//   });
+//   if (!user) return res.status(404).json({ message: "User tidak ditemukan" });
+//   res.status(200).json(user);
+// };
+
+// export const LogOut = (req, res) => {
+//   req.session.destroy((e) => {
+//     if (e) return res.status(400).json({ message: "Tidak dapat logout" });
+//     res.status(200).json({ message: "Logout Berhasil!" });
+//   });
+// };

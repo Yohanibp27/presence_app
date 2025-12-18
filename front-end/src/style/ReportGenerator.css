@@ -1,0 +1,207 @@
+.report-generator-page {
+  padding: 20px;
+  background-color: #f7f7f7;
+}
+
+.section-title {
+  font-size: 1.5em;
+  font-weight: 600;
+  margin: 30px 0 20px 0;
+}
+
+.generator-card {
+  background: white;
+  padding: 20px;
+  border-radius: 8px;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+  margin-bottom: 30px;
+}
+
+.generator-card h2 {
+  margin-top: 0;
+  margin-bottom: 20px;
+}
+
+.generator-controls {
+  display: flex;
+  gap: 30px;
+  margin-bottom: 20px;
+}
+
+.control-group {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.control-group label {
+  font-weight: 500;
+  margin-bottom: 5px;
+  color: #555;
+}
+
+.control-group select {
+  padding: 10px;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  background-color: white;
+  appearance: none;
+  cursor: pointer;
+}
+
+.generator-actions {
+  display: flex;
+  gap: 5px;
+  margin-top: 20px;
+  flex-wrap: wrap;
+}
+
+/* .generator-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 15px;
+} */
+
+.generator-actions button {
+  padding: 10px 15px;
+  border: none;
+  border-radius: 6px;
+  font-weight: 600;
+  margin-right: 15px;
+  cursor: pointer;
+  min-width: 150px;
+}
+
+.generator-actions .icon {
+  margin-right: 5px;
+}
+
+.btn-pdf {
+  background-color: #dc143c;
+  color: white;
+}
+
+.btn-excel {
+  background-color: #32cd32;
+  color: white;
+}
+
+.btn-preview {
+  background-color: #8a2be2;
+  color: white;
+}
+
+.templates-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+  margin-bottom: 30px;
+}
+
+.template-card {
+  background: white;
+  padding: 20px;
+  border-radius: 8px;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+}
+
+.template-header {
+  display: flex;
+  margin-bottom: 15px;
+}
+
+.template-icon {
+  font-size: 2.2em;
+  width: 50px;
+  height: 50px;
+  border-radius: 8px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin-right: 15px;
+}
+
+.template-info {
+  flex-grow: 1;
+}
+
+.template-title {
+  margin: 0;
+  font-size: 1.1em;
+}
+
+.template-description {
+  margin: 5px 0 0 0;
+  font-size: 0.85em;
+  color: #666;
+}
+
+.btn-use-template {
+  background: none;
+  border: none;
+  color: #8a2be2;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 0;
+  text-decoration: underline;
+}
+
+.history-card {
+  background: white;
+  padding: 20px;
+  border-radius: 8px;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+}
+
+.history-card h2 {
+  margin-top: 0;
+  margin-bottom: 15px;
+}
+
+.history-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.history-table th,
+.history-table td {
+  padding: 12px 15px;
+  text-align: left;
+  border-bottom: 1px solid #eee;
+  font-size: 0.95em;
+}
+
+.history-table th {
+  color: #888;
+  font-weight: 500;
+}
+
+.history-doc-icon {
+  margin-right: 5px;
+  color: #4169e1;
+}
+
+.status-tag {
+  padding: 4px 10px;
+  border-radius: 15px;
+  font-size: 0.85em;
+  font-weight: 600;
+}
+
+.status-selesai {
+  background-color: #e6ffe6;
+  color: #32cd32;
+}
+
+.action-link {
+  color: #8a2be2;
+  text-decoration: none;
+  margin: 0 5px;
+}
+
+@media (max-width: 768px) {
+  .generator-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}

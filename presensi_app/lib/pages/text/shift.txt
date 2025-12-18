@@ -1,0 +1,815 @@
+// menampilkan halaman shift presensi (tenaga medis)
+import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+import 'package:presensi_app/services/auth_service.dart';
+import "../../services/auth_service.dart";
+
+class AttendanceShift {
+  final String shiftName;
+  final TimeOfDay startTime;
+  final TimeOfDay endTime;
+  final DateTime date;
+  final String? note;
+
+  AttendanceShift({
+    required this.shiftName,
+    required this.startTime,
+    required this.endTime,
+    required this.date,
+    this.note,
+  });
+}
+
+class AttendanceShiftPage extends StatefulWidget {
+  const AttendanceShiftPage({super.key});
+
+  @override
+  State<AttendanceShiftPage> createState() => _AttendanceShiftPageState();
+}
+
+class _AttendanceShiftPageState extends State<AttendanceShiftPage> {
+  final AuthService authService = AuthService();
+  List<AttendanceShift> shifts = [];
+
+  bool isLoading = true;
+  DateTime _selectedDate = DateTime.now();
+  DateTime _startOfWeek = DateTime.now();
+
+  @override
+  void initState() {
+    super.initState();
+    _startOfWeek = _getStartOfWeek(_selectedDate);
+    _loadAttendanceShift();
+  }
+
+  // DateTime _getStartOfWeek(DateTime date) {
+  //   // 1 = Senin, ..., 7 = Minggu
+  //   final day = date.weekday;
+  //   // Pindah ke hari Minggu (7) sebelum tanggal ini
+  //   return date.subtract(Duration(days: day == 7 ? 0 : day));
+  // }
+
+  DateTime _getMockDateForIndex(int index) {
+    // Menggunakan tanggal mock 15 dan 16 Januari 2024 untuk mencocokkan gambar.
+    // Anda harus mengganti ini dengan tanggal shift yang sebenarnya dari backend.
+    return index == 0 ? DateTime(2024, 1, 15) : DateTime(2024, 1, 16);
+  }
+
+  DateTime _getStartOfWeek(DateTime date) {
+    // 1 = Senin. Untuk mendapatkan hari Senin di minggu itu, kita kurangi
+    // jumlah hari kerja sejak Senin (date.weekday - 1).
+    return date.subtract(Duration(days: date.weekday - 1));
+  }
+
+// Tambahkan fungsionalitas untuk navigasi minggu
+  void _changeWeek(int offset) {
+    setState(() {
+      // Menggeser startOfWeek sebanyak 7 hari ke depan atau ke belakang
+      _startOfWeek = _startOfWeek.add(Duration(days: offset * 7));
+    });
+  }
+
+// Variabel untuk menampung tanggal yang dipilih, default ke hari ini
+  // DateTime _selectedDate = DateTime.now();
+  // DateTime _startOfWeek =
+  //     DateTime(2025, 10, 27); // Menggunakan mock awal 27 Okt 2025
+
+  Future<void> _loadAttendanceShift() async {
+    try {
+      await Future.delayed(const Duration(seconds: 1));
+
+      final user = await authService.getProfile();
+      if (user == null) {
+        throw Exception("PROFILE USER TIDAK DITEMUKAN");
+      }
+
+      final data = user['data']?['shiftAssignments'] ?? [];
+
+      if (data.isEmpty) {
+        print("Tidak ada shift assignments untuk user ini.");
+      }
+
+      // setState(() {
+      //   shifts = data.map<AttendanceShift>((shift) {
+      //     final workShift = shift['workShift'];
+      //     final startTimeStr = workShift['startTime'];
+      //     final endTimeStr = workShift['endTime'];
+
+      //     final now = DateTime.now();
+      //     final startTimeParts = startTimeStr.split(':');
+      //     final endTimeParts = endTimeStr.split(':');
+
+      //     final startDateTime = DateTime(
+      //       now.year,
+      //       now.month,
+      //       now.day,
+      //       int.parse(startTimeParts[0]),
+      //       int.parse(startTimeParts[1]),
+      //     );
+
+      //     final endDateTime = DateTime(
+      //       now.year,
+      //       now.month,
+      //       now.day,
+      //       int.parse(endTimeParts[0]),
+      //       int.parse(endTimeParts[1]),
+      //     );
+
+      //     return AttendanceShift(
+      //       shiftName: workShift['name'],
+      //       startTime: TimeOfDay.fromDateTime(startDateTime),
+      //       endTime: TimeOfDay.fromDateTime(endDateTime),
+      //       date: date,
+      //       note: shift['note'] ?? '',
+      //     );
+      //   }).toList();
+
+      //   isLoading = false;
+      // });
+      setState(() {
+        // Hanya memproses 2 shift pertama untuk menyesuaikan gambar mock
+        // shifts = data.take(2).map<AttendanceShift>((shift) {
+        //   final index = data.indexOf(shift);
+        //   final workShift = shift['workShift'];
+        //   final startTimeStr = workShift['startTime']; // "07:00:00"
+        //   final endTimeStr = workShift['endTime']; // "15:00:00"
+
+        //   // Parsing jam
+        //   final startTimeParts = startTimeStr.split(':');
+        //   final endTimeParts = endTimeStr.split(':');
+
+        //   // Menggunakan tanggal mock untuk tampilan, karena data dari backend
+        //   // di skrip Anda tidak menyertakan tanggal.
+        //   final date = _getMockDateForIndex(index);
+
+        //   final startDateTime = DateTime(
+        //     date.year,
+        //     date.month,
+        //     date.day,
+        //     int.parse(startTimeParts[0]),
+        //     int.parse(startTimeParts[1]),
+        //   );
+
+        //   final endDateTime = DateTime(
+        //     date.year,
+        //     date.month,
+        //     date.day,
+        //     int.parse(endTimeParts[0]),
+        //     int.parse(endTimeParts[1]),
+        //   );
+
+        //   return AttendanceShift(
+        //     shiftName: workShift['name'],
+        //     startTime: TimeOfDay.fromDateTime(startDateTime),
+        //     endTime: TimeOfDay.fromDateTime(endDateTime),
+        //     note: shift['note'], // Catatan dapat berupa null
+        //     date: date,
+        //   );
+        // }).toList();
+        shifts = data.map<AttendanceShift>((shift) {
+          final workShift = shift['workShift'];
+          final dateStr = shift['date']; // <-- tanggal asli dari backend
+          final date = DateTime.parse(dateStr);
+
+          final startTimeStr = workShift['startTime'];
+          final endTimeStr = workShift['endTime'];
+
+          final startParts = startTimeStr.split(':');
+          final endParts = endTimeStr.split(':');
+
+          final startDateTime = DateTime(
+            date.year,
+            date.month,
+            date.day,
+            int.parse(startParts[0]),
+            int.parse(startParts[1]),
+          );
+
+          final endDateTime = DateTime(
+            date.year,
+            date.month,
+            date.day,
+            int.parse(endParts[0]),
+            int.parse(endParts[1]),
+          );
+
+          return AttendanceShift(
+            shiftName: workShift['name'],
+            startTime: TimeOfDay.fromDateTime(startDateTime),
+            endTime: TimeOfDay.fromDateTime(endDateTime),
+            date: date,
+            note: shift['note'],
+          );
+        }).toList();
+
+        isLoading = false;
+      });
+      print("shift data: $data");
+      print("shift data: ${data.length} items");
+      print("Shifts loaded: ${shifts.length}");
+    } catch (e) {
+      print("Error:$e");
+      setState(() {
+        isLoading = false;
+      });
+    }
+  }
+
+  Widget _buildSummaryCard(
+      IconData icon, String title, String value, Color iconColor) {
+    return Expanded(
+      child: Card(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        elevation: 2,
+        child: Padding(
+          padding: const EdgeInsets.all(16.0),
+          child: Column(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: iconColor.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(icon, color: iconColor, size: 24),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                value,
+                style: const TextStyle(
+                  fontSize: 24,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.black87,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                title,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: Colors.grey,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  // Widget Kustom untuk Header Kalender Mingguan
+  // Widget _buildWeeklyHeader() {
+  //   // Tanggal awal dan akhir (mock/placeholder)
+  //   // Asumsi: 27 Oktober - 2 November 2025
+  //   final start = DateTime(2025, 10, 27);
+  //   final end = DateTime(2025, 11, 2);
+
+  //   final String dateRange = DateFormat('d MMMM', 'id_ID').format(start) +
+  //       ' - ' +
+  //       DateFormat('d MMMM yyyy', 'id_ID').format(end);
+
+  //   return Card(
+  //       elevation: 3,
+  //       shape: RoundedRectangleBorder(
+  //         borderRadius: BorderRadius.circular(12),
+  //       ),
+  //       margin: const EdgeInsets.symmetric(horizontal: 16),
+  //       child: Padding(
+  //         padding: const EdgeInsets.only(top: 16.0),
+  //         child: Column(
+  //           children: [
+  //             // Navigasi Tanggal
+  //             Padding(
+  //               padding: const EdgeInsets.symmetric(horizontal: 16.0),
+  //               child: Row(
+  //                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
+  //                 children: [
+  //                   const Icon(Icons.arrow_back_ios,
+  //                       size: 20, color: Colors.grey),
+  //                   Text(
+  //                     dateRange,
+  //                     style: const TextStyle(
+  //                       fontSize: 18,
+  //                       fontWeight: FontWeight.bold,
+  //                     ),
+  //                   ),
+  //                   const Icon(Icons.arrow_forward_ios, size: 20),
+  //                 ],
+  //               ),
+  //             ),
+  //             const SizedBox(height: 16),
+  //             // Ringkasan Hari dalam Seminggu
+  //             Row(
+  //               mainAxisAlignment: MainAxisAlignment.spaceAround,
+  //               children: List.generate(7, (index) {
+  //                 final date = start.add(Duration(days: index));
+  //                 final dayName = DateFormat('E', 'id_ID')
+  //                     .format(date); // Sen, Sel, Rab, dst.
+  //                 final dayNumber = date.day.toString();
+  //                 final isToday = index ==
+  //                     3; // Mengasumsikan Kam (30) adalah hari ini di gambar
+
+  //                 return Column(
+  //                   children: [
+  //                     Text(
+  //                       dayName.substring(0, 3), // Ambil 3 huruf pertama
+  //                       style: const TextStyle(
+  //                         fontSize: 14,
+  //                         fontWeight: FontWeight.w500,
+  //                         color: Colors.grey,
+  //                       ),
+  //                     ),
+  //                     const SizedBox(height: 4),
+  //                     Container(
+  //                       width: 32,
+  //                       height: 32,
+  //                       alignment: Alignment.center,
+  //                       decoration: BoxDecoration(
+  //                         color: isToday
+  //                             ? const Color(0xFFE0E5FF)
+  //                             : Colors
+  //                                 .transparent, // Warna biru muda untuk hari ini
+  //                         borderRadius: BorderRadius.circular(8),
+  //                         border: isToday
+  //                             ? Border.all(
+  //                                 color: const Color(0xFF6B7FF5), width: 1.5)
+  //                             : null,
+  //                       ),
+  //                       child: Text(
+  //                         dayNumber,
+  //                         style: TextStyle(
+  //                           fontSize: 16,
+  //                           fontWeight: FontWeight.bold,
+  //                           color: isToday
+  //                               ? const Color(0xFF6B7FF5)
+  //                               : Colors.black87,
+  //                         ),
+  //                       ),
+  //                     ),
+  //                   ],
+  //                 );
+  //               }),
+  //             ),
+  //           ],
+  //         ),
+  //       ));
+  // }
+  Widget _buildWeeklyHeader() {
+    final start = _startOfWeek;
+    final end = start.add(const Duration(days: 6));
+
+    final dateRange =
+        "${DateFormat('d MMM', 'id_ID').format(start)} - ${DateFormat('d MMM yyyy', 'id_ID').format(end)}";
+
+    return Card(
+      elevation: 3,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      margin: const EdgeInsets.symmetric(horizontal: 16),
+      child: Padding(
+        padding: const EdgeInsets.only(top: 16.0),
+        child: Column(
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                GestureDetector(
+                  onTap: () => _changeWeek(-1),
+                  child: const Icon(Icons.arrow_back_ios,
+                      size: 20, color: Colors.grey),
+                ),
+                Text(dateRange,
+                    style: const TextStyle(
+                        fontSize: 18, fontWeight: FontWeight.bold)),
+                GestureDetector(
+                  onTap: () => _changeWeek(1),
+                  child: const Icon(Icons.arrow_forward_ios, size: 20),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceAround,
+              children: List.generate(7, (index) {
+                final date = start.add(Duration(days: index));
+                final dayName = DateFormat('E', 'id_ID').format(date);
+                final isToday = DateUtils.isSameDay(date, DateTime.now());
+
+                return Column(
+                  children: [
+                    Text(dayName.substring(0, 3),
+                        style:
+                            const TextStyle(fontSize: 14, color: Colors.grey)),
+                    const SizedBox(height: 4),
+                    Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: isToday
+                            ? const Color(0xFFE0E5FF)
+                            : Colors.transparent,
+                        borderRadius: BorderRadius.circular(8),
+                        border: isToday
+                            ? Border.all(color: Color(0xFF6B7FF5))
+                            : null,
+                      ),
+                      child: Text("${date.day}",
+                          style: TextStyle(fontWeight: FontWeight.bold)),
+                    ),
+                  ],
+                );
+              }),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // Widget Kustom untuk Kartu Detail Shift
+  Widget _buildShiftCard(AttendanceShift shift) {
+    // Format tanggal dan hari (contoh: Senin, 15 Januari)
+    final dateString = DateFormat('EEEE, d MMMM', 'id_ID').format(shift.date);
+    final dayNumber = DateFormat('d').format(shift.date);
+    final dayShort =
+        DateFormat('E', 'id_ID').format(shift.date).substring(0, 3);
+
+    // Teks Catatan
+    final hasNote = shift.note != null && shift.note!.isNotEmpty;
+    final noteText = hasNote ? shift.note! : 'Tidak ada catatan';
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+      child: Card(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        elevation: 2,
+        child: Padding(
+          padding: const EdgeInsets.all(16.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Hari dan Tanggal di sisi kiri (Sen 15)
+                  Container(
+                    width: 50,
+                    height: 50,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFE0E5FF),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          dayShort,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: Color(0xFF6B7FF5),
+                          ),
+                        ),
+                        Text(
+                          dayNumber,
+                          style: const TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                            color: Color(0xFF6B7FF5),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                  // Detail Shift
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              dateString, // Contoh: Senin, 15 Januari
+                              style: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            // Label Pagi
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 8, vertical: 4),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFE8F5E9), // Hijau muda
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: const Text(
+                                'Pagi',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
+                                  color: Color(0xFF4CAF50), // Hijau tua
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          shift.shiftName, // Contoh: Kantor Pusat
+                          style: const TextStyle(
+                            fontSize: 14,
+                            color: Colors.grey,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  'Mulai',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: Colors.grey,
+                                  ),
+                                ),
+                                Text(
+                                  shift.startTime
+                                      .format(context), // Contoh: 08:00
+                                  style: const TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                const Text(
+                                  'Selesai',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: Colors.grey,
+                                  ),
+                                ),
+                                Text(
+                                  shift.endTime
+                                      .format(context), // Contoh: 17:00
+                                  style: const TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              // Card Catatan/Meeting
+              if (hasNote) ...[
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: Colors.yellow.shade100,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border(
+                        left:
+                            BorderSide(color: Colors.amber.shade700, width: 4)),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(Icons.info_outline,
+                          color: Colors.amber.shade700, size: 20),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          noteText, // Contoh: Meeting dengan klien pukul 14:00
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: Colors.amber.shade900,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  // Widget _buildWeeklyHeader() {
+  //   // Gunakan variabel status dari _AttendanceShiftPageState
+  //   final start = _startOfWeek;
+  //   final end =
+  //       _startOfWeek.add(const Duration(days: 6)); // Senin + 6 hari = Minggu
+
+  //   // Format rentang tanggal
+  //   final String dateRange = DateFormat('d MMMM', 'id_ID').format(start) +
+  //       ' - ' +
+  //       DateFormat('d MMMM yyyy', 'id_ID').format(end);
+
+  //   return Padding(
+  //     padding: const EdgeInsets.only(top: 16.0),
+  //     child: Column(
+  //       children: [
+  //         // Navigasi Tanggal
+  //         Padding(
+  //           padding: const EdgeInsets.symmetric(horizontal: 16.0),
+  //           child: Row(
+  //             mainAxisAlignment: MainAxisAlignment.spaceBetween,
+  //             children: [
+  //               // Tombol Mundur
+  //               GestureDetector(
+  //                 onTap: () => _changeWeek(-1),
+  //                 child: const Icon(Icons.arrow_back_ios,
+  //                     size: 20, color: Colors.grey),
+  //               ),
+  //               // Rentang Tanggal
+  //               Text(
+  //                 dateRange,
+  //                 style: const TextStyle(
+  //                   fontSize: 18,
+  //                   fontWeight: FontWeight.bold,
+  //                 ),
+  //               ),
+  //               // Tombol Maju
+  //               GestureDetector(
+  //                 onTap: () => _changeWeek(1),
+  //                 child: const Icon(
+  //                   Icons.arrow_forward_ios,
+  //                   size: 20,
+  //                   // Gambar hanya menampilkan panah kanan yang terlihat penuh
+  //                   // Icon(Icons.arrow_forward_ios, size: 20),
+  //                 ),
+  //               ),
+  //             ],
+  //           ),
+  //         ),
+  //         const SizedBox(height: 16),
+  //         // Ringkasan Hari dalam Seminggu (Horizontal Calendar)
+  //         Row(
+  //           mainAxisAlignment: MainAxisAlignment.spaceAround,
+  //           children: List.generate(7, (index) {
+  //             final date = start.add(Duration(days: index));
+  //             // Menggunakan 'E' untuk Sen, Sel, Rab.
+  //             final dayName = DateFormat('E', 'id_ID').format(date);
+  //             final dayNumber = date.day.toString();
+
+  //             // Logika untuk menandai tanggal yang dipilih/aktif (sesuai gambar)
+  //             // Di gambar: Kamis (index 3) tanggal 30 Okt ditandai sebagai aktif.
+  //             final isActive = date.year == DateTime(2025, 10, 30).year &&
+  //                 date.month == DateTime(2025, 10, 30).month &&
+  //                 date.day == DateTime(2025, 10, 30).day;
+  //             // ^ Ganti dengan: date.isAtSameMomentAs(_selectedDate) jika Anda ingin fungsionalitas penuh
+
+  //             return GestureDetector(
+  //               onTap: () {
+  //                 // Tambahkan logika di sini untuk memuat shift berdasarkan tanggal
+  //                 // setState(() { _selectedDate = date; });
+  //               },
+  //               child: Column(
+  //                 children: [
+  //                   Text(
+  //                     dayName.substring(0, 3), // Sen, Sel, Rab, dst.
+  //                     style: TextStyle(
+  //                       fontSize: 14,
+  //                       fontWeight: FontWeight.w500,
+  //                       color: isActive ? Colors.black87 : Colors.grey,
+  //                     ),
+  //                   ),
+  //                   const SizedBox(height: 4),
+  //                   Container(
+  //                     width: 32,
+  //                     height: 32,
+  //                     alignment: Alignment.center,
+  //                     decoration: BoxDecoration(
+  //                       // Warna latar belakang biru muda
+  //                       color: isActive
+  //                           ? const Color(0xFFE0E5FF)
+  //                           : Colors.transparent,
+  //                       borderRadius: BorderRadius.circular(8),
+  //                       // Border biru tua
+  //                       border: isActive
+  //                           ? Border.all(
+  //                               color: const Color(0xFF6B7FF5), width: 1.5)
+  //                           : null,
+  //                     ),
+  //                     child: Text(
+  //                       dayNumber,
+  //                       style: TextStyle(
+  //                         fontSize: 16,
+  //                         fontWeight: FontWeight.bold,
+  //                         // Warna teks biru tua
+  //                         color: isActive
+  //                             ? const Color(0xFF6B7FF5)
+  //                             : Colors.black87,
+  //                       ),
+  //                     ),
+  //                   ),
+  //                 ],
+  //               ),
+  //             );
+  //           }),
+  //         ),
+  //       ],
+  //     ),
+  //   );
+  // }
+
+  @override
+  // Widget build(BuildContext context) {
+  //   return Scaffold(
+  //     appBar: AppBar(
+  //       // title: const Text("Shift Presensi"),
+  //       toolbarHeight: 0, // Menghilangkan AppBar bawaan
+  //       backgroundColor: Colors.transparent,
+  //       elevation: 0,
+  //     ),
+  //     body: isLoading
+  //         ? const Center(child: CircularProgressIndicator())
+  //         : ListView.builder(
+  //             itemCount: shifts.length,
+  //             itemBuilder: (context, index) {
+  //               final shift = shifts[index];
+  //               return ListTile(
+  //                 title: Text("${shift.shiftName}, "),
+  //                 // ${shift.date.toLocal().toIso8601String().split('T')[0]}
+  //                 subtitle: Text(
+  //                     "Jam Mulai: ${shift.startTime.format(context)} \nJam Selesai: ${shift.endTime.format(context)}${shift.note != null ? "\nCatatan: ${shift.note}" : ""}"),
+  //               );
+  //             },
+  //           ),
+  //   );
+  // }
+
+  Widget build(BuildContext context) {
+    Intl.defaultLocale = 'id_ID';
+
+    return Scaffold(
+      body: isLoading
+          ? const Center(child: CircularProgressIndicator())
+          : SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Header Kalender Mingguan
+                  _buildWeeklyHeader(),
+
+                  const SizedBox(height: 20),
+
+                  // Kartu Ringkasan
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                    child: Row(
+                      children: [
+                        // Card 1: Hari Kerja
+                        _buildSummaryCard(Icons.calendar_today, 'Hari Kerja',
+                            '5', const Color(0xFF6B7FF5)),
+                        const SizedBox(width: 8),
+                        // Card 2: Jam Kerja
+                        _buildSummaryCard(Icons.access_time_filled, 'Jam Kerja',
+                            '40', const Color(0xFF4CAF50)),
+                        const SizedBox(width: 8),
+                        // Card 3: Hari Libur
+                        _buildSummaryCard(Icons.calendar_month, 'Hari Libur',
+                            '2', const Color(0xFFF44336)),
+                      ],
+                    ),
+                  ),
+
+                  const SizedBox(height: 10),
+
+                  // Daftar Detail Shift
+                  if (shifts.isEmpty)
+                    const Center(
+                      child: Padding(
+                        padding: EdgeInsets.all(20.0),
+                        child: Text(
+                            'Tidak ada shift yang tersedia untuk ditampilkan.'),
+                      ),
+                    )
+                  else
+                    ...shifts.map((shift) => _buildShiftCard(shift)).toList(),
+                ],
+              ),
+            ),
+    );
+  }
+}

@@ -1,0 +1,75 @@
+import { useState } from "react";
+import Clock from "../utils/Clock";
+import ProfileDropdown from "../utils/ProfileDropdown";
+
+// css
+import Logo from "../assets/images/bhayangkara.png";
+import '../style/Navbar.css';
+
+const Navbar = ({ onToggleSidebar }) => {
+  const [isOpen, setIsOpen] = useState(false);
+
+  return (
+    <nav className="navbar">
+      {/* <button className="mobile-toggle" onClick={onToggleSidebar}>
+        ☰
+      </button> */}
+
+      <a href="/dashboard" className="logo">
+        <img alt="Logo" src={Logo} />
+        <span>RSBI</span>
+      </a>
+
+      <div className="desktop-menu">
+        <div className="clock">
+          <Clock />
+        </div>
+        <ProfileDropdown />
+      </div>
+
+      <button className="mobile-toggle" onClick={() => setIsOpen(!isOpen)}>
+        ☰
+      </button>
+
+      {isOpen && (
+        <div className="mobile-menu">
+          {/* <a>Components</a>
+          <a>GitHub</a> */}
+          <div className="clock">
+            <Clock />
+          </div>
+          <ProfileDropdown />
+        </div>
+      )}
+    </nav>
+  );
+};
+
+export default Navbar;
+
+// // NAVBAR RESPONSIVE
+// import React from "react";
+// import "../style/Navbar.css"; // pastikan path sesuai
+
+// const Navbar = () => {
+//   return (
+//     <div className="navbar">
+//       <div className="navbar-left">
+//         <h3>Dashboard Analitik Presensi</h3>
+//         <p>Rumah Sakit MediCare - Sabtu, 1 November 2025</p>
+//       </div>
+//       <div className="navbar-right">
+//         <div className="notifications">
+//           <span className="notification-bell">🔔</span>
+//           <span className="notification-count">3</span>
+//         </div>
+//         <div className="user-profile">
+//           <div className="avatar">Dr. Admin</div>
+//           <span>Administrator</span>
+//         </div>
+//       </div>
+//     </div>
+//   );
+// };
+
+// export default Navbar;

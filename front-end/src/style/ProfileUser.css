@@ -1,0 +1,87 @@
+.profile-page {
+  display: flex;
+  font-family: Arial, sans-serif;
+}
+
+.profile-sidebar {
+  width: 220px;
+  background: #f8fafd;
+  padding: 20px;
+  border-radius: 8px;
+}
+
+.profile-sidebar ul {
+  list-style: none;
+  padding: 0;
+}
+
+.profile-sidebar ul li {
+  padding: 10px;
+  cursor: pointer;
+}
+
+.profile-sidebar ul li.active {
+  background: #e4f0ff;
+  font-weight: bold;
+}
+
+.profile-main {
+  flex: 1;
+  background: white;
+  padding: 20px;
+  margin-left: 20px;
+  border-radius: 8px;
+}
+
+.profile-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.avatar-section {
+  display: flex;
+  align-items: center;
+}
+
+.profile-avatar {
+  width: 70px;
+  height: 70px;
+  border-radius: 50%;
+  margin-right: 15px;
+}
+
+.btn-edit {
+  background: #007bff;
+  color: white;
+  padding: 8px 14px;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.profile-form h3 {
+  margin-top: 20px;
+  margin-bottom: 10px;
+  font-size: 1.2rem;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 15px;
+}
+
+.form-grid label {
+  display: block;
+  font-weight: bold;
+  margin-bottom: 5px;
+}
+
+.form-grid input {
+  width: 100%;
+  padding: 8px;
+  border-radius: 4px;
+  border: 1px solid #ccc;
+  background: #f9f9f9;
+}

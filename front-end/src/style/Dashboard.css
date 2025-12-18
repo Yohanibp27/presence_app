@@ -1,0 +1,267 @@
+.navbar {
+  background-color: blue;
+  padding: 1rem 2rem;
+  display: flex;
+  align-items: center;
+  box-shadow: 0 2px 4px rgb(255, 255, 255);
+  color: white;
+}
+
+.navbar-brand {
+  font-size: 1.5rem;
+  font-weight: bold;
+  color: white;
+}
+
+.navbar-links {
+  display: flex;
+  gap: 2rem;
+}
+
+.nav-link {
+  font-size: 1rem;
+  padding: 0.5rem 1rem;
+  border-radius: 4px;
+  transition: background-color 0.2s;
+}
+
+.nav-link:hover {
+  background-color: rgba(255, 255, 255, 0.1);
+}
+
+@media (max-width: 768px) {
+  .navbar {
+    padding: 1rem;
+  }
+  .navbar-brand {
+    font-size: 1.2rem;
+  }
+  .navbar-links {
+    gap: 1rem;
+  }
+  .nav-link {
+    padding: 0.5rem;
+  }
+}
+
+/* .status-section {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 15px;
+  margin-bottom: 20px;
+} */
+.status-card {
+  background: #fff;
+  padding: 20px;
+  border-radius: 12px;
+  position: relative;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+}
+.status-card h3 {
+  font-size: 22px;
+  font-weight: 700;
+  margin-bottom: 6px;
+  color: #111827;
+}
+.status-card p {
+  font-size: 14px;
+  color: #6b7280;
+}
+.status-card .badge {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  font-size: 12px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  font-weight: 500;
+}
+.badge.plus {
+  background: #dcfce7;
+  color: #16a34a;
+}
+.badge.minus {
+  background: #fee2e2;
+  color: #dc2626;
+}
+.badge.success {
+  background: #dbeafe;
+  color: #2563eb;
+}
+
+.quick-actions {
+  background: #fff;
+  border-radius: 12px;
+  padding: 20px;
+  margin-bottom: 20px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+}
+.section-title {
+  font-size: 16px;
+  font-weight: 600;
+  margin-bottom: 15px;
+  color: #111827;
+}
+.actions-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 15px;
+}
+.action-card {
+  border-radius: 12px;
+  padding: 18px;
+  color: #fff;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  cursor: pointer;
+}
+.action-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 6px 15px rgba(0, 0, 0, 0.15);
+}
+.action-card h4 {
+  font-size: 16px;
+  margin-bottom: 6px;
+}
+.action-card p {
+  font-size: 13px;
+  opacity: 0.9;
+}
+.action-card.blue {
+  background: #2563eb;
+}
+.action-card.green {
+  background: #16a34a;
+}
+.action-card.orange {
+  background: #f97316;
+}
+.action-card.purple {
+  background: #8b5cf6;
+}
+
+.latest-attendance {
+  background: #fff;
+  border-radius: 12px;
+  padding: 20px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+}
+.attendance-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 15px;
+}
+.attendance-header h3 {
+  font-size: 16px;
+  font-weight: 600;
+  color: #111827;
+}
+.attendance-header .view-all {
+  font-size: 13px;
+  font-weight: 500;
+  color: #2563eb;
+  text-decoration: none;
+}
+.attendance-header .view-all:hover {
+  text-decoration: underline;
+}
+.no-data {
+  text-align: center;
+  padding: 40px 20px;
+  color: #6b7280;
+}
+.no-data .icon {
+  font-size: 28px;
+  display: block;
+  margin-bottom: 10px;
+}
+.no-data h4 {
+  font-size: 15px;
+  font-weight: 600;
+  margin-bottom: 5px;
+}
+
+.latest-attendance {
+  background: #fff;
+  border-radius: 12px;
+  padding: 20px;
+  margin-top: 20px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+}
+
+.attendance-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 15px;
+}
+
+.attendance-header h3 {
+  font-size: 16px;
+  font-weight: 600;
+  color: #111827;
+}
+
+.attendance-header .view-all {
+  font-size: 13px;
+  font-weight: 500;
+  color: #2563eb;
+  text-decoration: none;
+}
+.attendance-header .view-all:hover {
+  text-decoration: underline;
+}
+
+.attendance-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.attendance-table th {
+  text-align: left;
+  font-weight: 600;
+  padding: 12px 8px;
+  color: #374151;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.attendance-table td {
+  padding: 12px 8px;
+  border-bottom: 1px solid #f1f5f9;
+  color: #374151;
+}
+
+.user-cell {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.avatar {
+  background: #e0f2fe;
+  color: #2563eb;
+  padding: 6px;
+  border-radius: 50%;
+  font-size: 14px;
+}
+
+.status-badge {
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.status-badge.hadir {
+  background: #dcfce7;
+  color: #16a34a;
+}
+.status-badge.terlambat {
+  background: #fef9c3;
+  color: #ca8a04;
+}
+.status-badge.tidak-hadir {
+  background: #fee2e2;
+  color: #dc2626;
+}

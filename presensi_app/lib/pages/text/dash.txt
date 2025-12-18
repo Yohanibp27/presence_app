@@ -1,0 +1,1000 @@
+import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+import '../services/auth_service.dart';
+import 'auth/login_page.dart';
+
+// MODELS & DUMMY DATA
+class AttendanceRecord {
+  final DateTime date;
+  final String checkIn;
+  final String checkOut;
+  final String status;
+
+  AttendanceRecord({
+    required this.date,
+    required this.checkIn,
+    required this.checkOut,
+    required this.status,
+  });
+}
+
+final List<AttendanceRecord> dummyHistory = [
+  AttendanceRecord(
+    date: DateTime(DateTime.now().year, 1, 15),
+    checkIn: "08:00",
+    checkOut: "17:00",
+    status: "hadir",
+  ),
+  AttendanceRecord(
+    date: DateTime(DateTime.now().year, 1, 14),
+    checkIn: "08:15",
+    checkOut: "17:00",
+    status: "terlambat",
+  ),
+  AttendanceRecord(
+    date: DateTime(DateTime.now().year, 1, 13),
+    checkIn: "08:00",
+    checkOut: "17:00",
+    status: "hadir",
+  ),
+  AttendanceRecord(
+    date: DateTime(DateTime.now().year, 1, 12),
+    checkIn: "08:00",
+    checkOut: "17:00",
+    status: "hadir",
+  ),
+  AttendanceRecord(
+    date: DateTime(DateTime.now().year, 1, 11),
+    checkIn: "08:30",
+    checkOut: "17:00",
+    status: "terlambat",
+  ),
+];
+
+// DASHBOARD PAGE (STATEFUL)
+class DashboardPage extends StatefulWidget {
+  const DashboardPage({super.key});
+
+  @override
+  State<DashboardPage> createState() => _DashboardPageState();
+}
+
+class _DashboardPageState extends State<DashboardPage> {
+  final AuthService authService = AuthService();
+  // String? userName;
+  // String? userEmail;
+  String userName = "Pengguna";
+  String userEmail = "-";
+  bool isLoading = true;
+
+  int _selectedIndex = 0;
+
+  late final List<Widget> _widgetOptions;
+
+  @override
+  void initState() {
+    super.initState();
+
+    _widgetOptions = <Widget>[
+      _buildHomePageContent(),
+      const DummyPage(
+          title: 'Jadwal', icon: Icons.schedule, color: Color(0xFF6F34FA)),
+      const DummyPage(
+          title: 'Riwayat/Notifikasi',
+          icon: Icons.history,
+          color: Color(0xFF6F34FA)),
+      const DummyPage(
+          title: 'Pengaturan/Akun',
+          icon: Icons.person_outline,
+          color: Color(0xFF6F34FA)),
+    ];
+
+    _loadProfile();
+  }
+
+  void _loadProfile() async {
+    try {
+      final data = await authService.getProfile();
+      print("Response profile: $data"); // debug
+
+      setState(() {
+        // final userData = data?['user'] ?? data?['data'] ?? {}; // fallback
+        final userData = data?['data'] ?? data ?? {};
+
+        final nameParts = <String>[];
+
+        final firstName = userData['firstName'] as String?;
+        final middleName = userData['middleName'] as String?;
+        final lastName = userData['lastName'] as String?;
+
+        if (firstName?.isNotEmpty == true) {
+          nameParts.add(firstName!);
+        }
+        if (middleName?.isNotEmpty == true) {
+          nameParts.add(middleName!);
+        }
+        if (lastName?.isNotEmpty == true) {
+          nameParts.add(lastName!);
+        }
+
+        // Pastikan kita menangani null atau kosong sebelum ditambahkan
+        // if (userData['firstName']?.isNotEmpty == true) {
+        //   nameParts.add(userData['firstName']!);
+        // }
+        // if (userData['middleName']?.isNotEmpty == true) {
+        //   nameParts.add(userData['middleName']!);
+        // }
+        // if (userData['lastName']?.isNotEmpty == true) {
+        //   nameParts.add(userData['lastName']!);
+        // }
+
+        // userName = [
+        //   userData['firstName'],
+        //   userData['middleName'],
+        //   userData['lastName']
+        // ].where((e) => e != null && e.isNotEmpty).join(' ');
+
+        // userName = (userName?.isNotEmpty ?? false) ? userName : "Pengguna";
+
+        String combinedName = nameParts.join(' ');
+        userName = (combinedName.isNotEmpty) ? combinedName : "Pengguna";
+
+        // userName = nameParts.join(' ');
+        // if (userName!.isEmpty) {
+        //   userName = "Pengguna";
+        // }
+
+        userEmail = userData['email'] ?? "-";
+        isLoading = false;
+      });
+    } catch (e) {
+      print("Error loading profile: $e");
+      setState(() {
+        userName = "Pengguna";
+        userEmail = "-";
+        isLoading = false;
+      });
+    }
+  }
+
+  void _logout() async {
+    await authService.logout();
+    if (mounted) {
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (context) => const LoginPage()),
+      );
+    }
+  }
+
+  // Metode untuk menangani klik Bottom Navigation Bar
+  void _onItemTapped(int index) {
+    setState(() {
+      _selectedIndex = index;
+    });
+  }
+
+  @override
+  // TANPA NAV BOTTOM
+  // Widget build(BuildContext context) {
+  //   final now = DateTime.now();
+  //   final formattedDate = DateFormat('EEEE, dd MMMM yyyy', 'id_ID').format(now);
+  //   final formattedTime = DateFormat('HH:mm').format(now);
+
+  //   if (isLoading) {
+  //     return const Scaffold(
+  //       body: Center(child: CircularProgressIndicator()),
+  //     );
+  //   }
+
+  //   return Scaffold(
+  //     backgroundColor: Colors.white,
+  //     appBar: AppBar(
+  //       title: const Text("Dashboard"),
+  //       backgroundColor: const Color(0xFF6F34FA),
+  //       actions: [
+  //         IconButton(
+  //           icon: const Icon(Icons.logout),
+  //           onPressed: _logout,
+  //         )
+  //       ],
+  //     ),
+  //     body: SafeArea(
+  //       child: SingleChildScrollView(
+  //         child: Column(
+  //           children: [
+  //             // Header Profil
+  //             Container(
+  //               width: double.infinity,
+  //               padding: const EdgeInsets.all(20),
+  //               decoration: const BoxDecoration(
+  //                 gradient: LinearGradient(
+  //                   colors: [Color(0xFF6F34FA), Color(0xFF8E5CFC)],
+  //                   begin: Alignment.topLeft,
+  //                   end: Alignment.bottomRight,
+  //                 ),
+  //                 borderRadius: BorderRadius.vertical(
+  //                   bottom: Radius.circular(20),
+  //                 ),
+  //               ),
+  //               child: Row(
+  //                 crossAxisAlignment: CrossAxisAlignment.center,
+  //                 children: [
+  //                   // Info
+  //                   Expanded(
+  //                     child: Column(
+  //                       crossAxisAlignment: CrossAxisAlignment.start,
+  //                       children: [
+  //                         Text(
+  //                           'Halo, $userName',
+  //                           style: const TextStyle(
+  //                             fontSize: 20,
+  //                             fontWeight: FontWeight.bold,
+  //                             color: Colors.white,
+  //                           ),
+  //                         ),
+  //                         const SizedBox(height: 4),
+  //                         Text(
+  //                           userEmail ?? "-",
+  //                           style: const TextStyle(
+  //                             color: Colors.white70,
+  //                             fontSize: 14,
+  //                           ),
+  //                         ),
+  //                       ],
+  //                     ),
+  //                   ),
+  //                   // Foto Profil
+  //                   const CircleAvatar(
+  //                     radius: 25,
+  //                     backgroundImage: AssetImage('assets/new_profile.jpg'),
+  //                   ),
+  //                 ],
+  //               ),
+  //             ),
+
+  //             const SizedBox(height: 16),
+
+  //             // Card Kehadiran Hari Ini
+  //             Padding(
+  //               padding: const EdgeInsets.symmetric(horizontal: 20),
+  //               child: Card(
+  //                 shape: RoundedRectangleBorder(
+  //                   borderRadius: BorderRadius.circular(16),
+  //                 ),
+  //                 elevation: 2,
+  //                 child: Padding(
+  //                   padding: const EdgeInsets.all(16),
+  //                   child: Column(
+  //                     children: [
+  //                       Row(
+  //                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
+  //                         children: [
+  //                           Text(
+  //                             formattedDate,
+  //                             style: const TextStyle(
+  //                               fontSize: 14,
+  //                               color: Colors.grey,
+  //                             ),
+  //                           ),
+  //                           Text(
+  //                             formattedTime,
+  //                             style: const TextStyle(
+  //                               fontSize: 14,
+  //                               color: Colors.grey,
+  //                             ),
+  //                           ),
+  //                         ],
+  //                       ),
+  //                       const SizedBox(height: 16),
+  //                       Row(
+  //                         mainAxisAlignment: MainAxisAlignment.spaceAround,
+  //                         children: [
+  //                           Column(
+  //                             children: const [
+  //                               Icon(Icons.check_circle,
+  //                                   color: Colors.orange, size: 24),
+  //                               SizedBox(height: 4),
+  //                               Text("Hadir",
+  //                                   style: TextStyle(color: Colors.black54)),
+  //                               Text(
+  //                                 "08:57",
+  //                                 style: TextStyle(
+  //                                     fontSize: 20,
+  //                                     fontWeight: FontWeight.bold),
+  //                               ),
+  //                             ],
+  //                           ),
+  //                           Container(
+  //                             width: 1,
+  //                             height: 40,
+  //                             color: Colors.grey.shade300,
+  //                           ),
+  //                           Column(
+  //                             children: const [
+  //                               Icon(Icons.exit_to_app,
+  //                                   color: Colors.grey, size: 24),
+  //                               SizedBox(height: 4),
+  //                               Text("Pulang",
+  //                                   style: TextStyle(color: Colors.black54)),
+  //                               Text(
+  //                                 "--:--",
+  //                                 style: TextStyle(
+  //                                     fontSize: 20,
+  //                                     fontWeight: FontWeight.bold),
+  //                               ),
+  //                             ],
+  //                           ),
+  //                         ],
+  //                       ),
+  //                       const SizedBox(height: 16),
+  //                       ElevatedButton(
+  //                         onPressed: () {
+  //                           // TODO: panggil API absen pulang
+  //                         },
+  //                         style: ElevatedButton.styleFrom(
+  //                           backgroundColor: const Color(0xFF00BFA5),
+  //                           minimumSize: const Size(double.infinity, 45),
+  //                           shape: RoundedRectangleBorder(
+  //                             borderRadius: BorderRadius.circular(10),
+  //                           ),
+  //                         ),
+  //                         child: const Text(
+  //                           "REKAM PULANG",
+  //                           style: TextStyle(
+  //                             fontWeight: FontWeight.bold,
+  //                             letterSpacing: 1,
+  //                           ),
+  //                         ),
+  //                       ),
+  //                     ],
+  //                   ),
+  //                 ),
+  //               ),
+  //             ),
+
+  //             const SizedBox(height: 16),
+
+  //             // Rekap Kehadiran
+  //             Padding(
+  //               padding: const EdgeInsets.symmetric(horizontal: 20),
+  //               child: Column(
+  //                 crossAxisAlignment: CrossAxisAlignment.start,
+  //                 children: [
+  //                   const Text(
+  //                     "Rekap Kehadiran Anda",
+  //                     style:
+  //                         TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+  //                   ),
+  //                   const SizedBox(height: 4),
+  //                   const Text(
+  //                     "Bulan Ini",
+  //                     style: TextStyle(color: Colors.grey),
+  //                   ),
+  //                   const SizedBox(height: 12),
+
+  //                   // Statistik
+  //                   Row(
+  //                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
+  //                     children: [
+  //                       _buildStatCard("Kehadiran", "27", Icons.person),
+  //                       _buildStatCard("Tidak Hadir", "3", Icons.close),
+  //                       _buildStatCard("Terlambat", "5", Icons.timer),
+  //                       _buildStatCard("Pulang Awal", "3", Icons.logout),
+  //                     ],
+  //                   ),
+  //                 ],
+  //               ),
+  //             ),
+
+  //             const SizedBox(height: 24),
+
+  //             // Jam Kerja
+  //             Padding(
+  //               padding: const EdgeInsets.symmetric(horizontal: 20),
+  //               child: Column(
+  //                 crossAxisAlignment: CrossAxisAlignment.start,
+  //                 children: [
+  //                   const Text(
+  //                     "Jam Kerja",
+  //                     style:
+  //                         TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+  //                   ),
+  //                   const SizedBox(height: 12),
+  //                   Row(
+  //                     children: [
+  //                       Expanded(
+  //                         child: _buildWorkCard(
+  //                             "08.00 WITA - 15.00 WITA", "Senin - Kamis"),
+  //                       ),
+  //                       const SizedBox(width: 12),
+  //                       Expanded(
+  //                         child: _buildWorkCard(
+  //                             "07.30 WITA - 11.30 WITA", "Jumat"),
+  //                       ),
+  //                     ],
+  //                   ),
+  //                 ],
+  //               ),
+  //             ),
+
+  //             const SizedBox(height: 24),
+
+  //             // Riwayat Absensi
+  //             Padding(
+  //               padding:
+  //                   const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+  //               child: Row(
+  //                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
+  //                 children: const [
+  //                   Text(
+  //                     "Riwayat Presensi",
+  //                     style:
+  //                         TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+  //                   ),
+  //                   Text(
+  //                     "Lihat Semua",
+  //                     style: TextStyle(color: Colors.blue),
+  //                   ),
+  //                 ],
+  //               ),
+  //             ),
+  //             // Riwayat Presensi List
+  //             Padding(
+  //               padding: const EdgeInsets.symmetric(horizontal: 20),
+  //               child: AttendanceHistoryList(history: dummyHistory),
+  //             ),
+
+  //             const SizedBox(height: 24), // Tambahkan ruang di bawah list
+  //           ],
+  //         ),
+  //       ),
+  //     ),
+  //   );
+  // }
+
+  Widget _buildHomePageContent() {
+    final now = DateTime.now();
+
+    // Menggunakan try-catch karena Anda tidak menggunakan flutter_localizations,
+    // jadi locale mungkin gagal ditemukan.
+    String formattedDate;
+    try {
+      formattedDate = DateFormat('EEEE, dd MMMM yyyy', 'id_ID').format(now);
+    } catch (e) {
+      formattedDate = DateFormat('EEEE, dd MMMM yyyy').format(now);
+    }
+    final formattedTime = DateFormat('HH:mm').format(now);
+
+    return SingleChildScrollView(
+      child: Column(
+        children: [
+          // Header Profil
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(20),
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                colors: [Color(0xFF6F34FA), Color(0xFF8E5CFC)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: BorderRadius.vertical(
+                bottom: Radius.circular(20),
+              ),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                // Info
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Halo, $userName',
+                        style: const TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        userEmail,
+                        style: const TextStyle(
+                          color: Colors.white70,
+                          fontSize: 14,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                // Foto Profil
+                const CircleAvatar(
+                  radius: 25,
+                  backgroundImage: AssetImage('assets/new_profile.jpg'),
+                ),
+              ],
+            ),
+          ),
+
+          const SizedBox(height: 16),
+
+          // Card Kehadiran Hari Ini
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: Card(
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
+              elevation: 2,
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          formattedDate,
+                          style: const TextStyle(
+                            fontSize: 14,
+                            color: Colors.grey,
+                          ),
+                        ),
+                        Text(
+                          formattedTime,
+                          style: const TextStyle(
+                            fontSize: 14,
+                            color: Colors.grey,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceAround,
+                      children: [
+                        Column(
+                          children: const [
+                            Icon(Icons.check_circle,
+                                color: Colors.orange, size: 24),
+                            SizedBox(height: 4),
+                            Text("Hadir",
+                                style: TextStyle(color: Colors.black54)),
+                            Text(
+                              "08:57",
+                              style: TextStyle(
+                                  fontSize: 20, fontWeight: FontWeight.bold),
+                            ),
+                          ],
+                        ),
+                        Container(
+                          width: 1,
+                          height: 40,
+                          color: Colors.grey.shade300,
+                        ),
+                        Column(
+                          children: const [
+                            Icon(Icons.exit_to_app,
+                                color: Colors.grey, size: 24),
+                            SizedBox(height: 4),
+                            Text("Pulang",
+                                style: TextStyle(color: Colors.black54)),
+                            Text(
+                              "--:--",
+                              style: TextStyle(
+                                  fontSize: 20, fontWeight: FontWeight.bold),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    ElevatedButton(
+                      onPressed: () {
+                        // TODO: panggil API absen pulang
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF00BFA5),
+                        minimumSize: const Size(double.infinity, 45),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+                      child: const Text(
+                        "REKAM PULANG",
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          letterSpacing: 1,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+
+          const SizedBox(height: 16),
+
+          // Rekap Kehadiran
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  "Rekap Kehadiran Anda",
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 4),
+                const Text(
+                  "Bulan Ini",
+                  style: TextStyle(color: Colors.grey),
+                ),
+                const SizedBox(height: 12),
+
+                // Statistik
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    _buildStatCard("Kehadiran", "27", Icons.person),
+                    _buildStatCard("Tidak Hadir", "3", Icons.close),
+                    _buildStatCard("Terlambat", "5", Icons.timer),
+                    _buildStatCard("Pulang Awal", "3", Icons.logout),
+                  ],
+                ),
+              ],
+            ),
+          ),
+
+          const SizedBox(height: 24),
+
+          // Jam Kerja
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  "Jam Kerja",
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _buildWorkCard(
+                          "08.00 WITA - 15.00 WITA", "Senin - Kamis"),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: _buildWorkCard("07.30 WITA - 11.30 WITA", "Jumat"),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+
+          const SizedBox(height: 24),
+
+          // Riwayat Absensi Header
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: const [
+                Text(
+                  "Riwayat Presensi",
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                ),
+                Text(
+                  "Lihat Semua",
+                  style: TextStyle(color: Color(0xFF6F34FA)),
+                ),
+              ],
+            ),
+          ),
+
+          // Riwayat Presensi List
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: AttendanceHistoryList(history: dummyHistory),
+          ),
+
+          const SizedBox(height: 24),
+        ],
+      ),
+    );
+  }
+
+  // Metode build utama yang kini mengatur Scaffold
+  @override
+  Widget build(BuildContext context) {
+    if (isLoading) {
+      return const Scaffold(
+        body: Center(child: CircularProgressIndicator()),
+      );
+    }
+
+    // Mendapatkan judul AppBar dari halaman yang dipilih
+    String appBarTitle;
+    if (_selectedIndex == 0) {
+      appBarTitle = "Dashboard";
+    } else if (_widgetOptions[_selectedIndex] is DummyPage) {
+      appBarTitle = (_widgetOptions[_selectedIndex] as DummyPage).title;
+    } else {
+      appBarTitle = "App";
+    }
+
+    return Scaffold(
+      backgroundColor: Colors.white,
+      appBar: AppBar(
+        title: Text(appBarTitle),
+        backgroundColor: const Color(0xFF6F34FA),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.logout),
+            onPressed: _logout,
+          )
+        ],
+      ),
+      // Konten ditampilkan berdasarkan index yang dipilih
+      body: SafeArea(
+        child: _widgetOptions.elementAt(_selectedIndex),
+      ),
+
+      // ======================================
+      // BOTTOM NAVIGATION BAR
+      // ======================================
+      bottomNavigationBar: BottomNavigationBar(
+        items: const <BottomNavigationBarItem>[
+          BottomNavigationBarItem(
+            icon: Icon(Icons.home),
+            label: 'Home',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.schedule),
+            label: 'Jadwal',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.history),
+            label: 'Riwayat',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.person_outline),
+            label: 'Akun',
+          ),
+        ],
+        currentIndex: _selectedIndex,
+        selectedItemColor: const Color(0xFF6F34FA), // Warna Ungu
+        unselectedItemColor: Colors.grey,
+        onTap: _onItemTapped,
+        type: BottomNavigationBarType.fixed, // Memastikan semua item terlihat
+      ),
+    );
+  }
+
+  Widget _buildStatCard(String title, String value, IconData icon) {
+    return Column(
+      children: [
+        CircleAvatar(
+          radius: 20,
+          backgroundColor: Colors.orange.shade100,
+          child: Icon(icon, color: Colors.orange),
+        ),
+        const SizedBox(height: 6),
+        Text(value,
+            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+        Text(title,
+            style: const TextStyle(color: Colors.black54, fontSize: 12)),
+      ],
+    );
+  }
+
+  Widget _buildWorkCard(String time, String day) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: Colors.orange.shade50,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Column(
+        children: [
+          const Icon(Icons.work, color: Colors.orange),
+          const SizedBox(height: 6),
+          Text(
+            time,
+            style: const TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.bold,
+                color: Colors.black87),
+          ),
+          const SizedBox(height: 4),
+          Text(day, style: const TextStyle(color: Colors.grey, fontSize: 12)),
+        ],
+      ),
+    );
+  }
+}
+
+// Widget untuk menampung daftar riwayat presensi
+class AttendanceHistoryList extends StatelessWidget {
+  final List<AttendanceRecord> history;
+
+  const AttendanceHistoryList({super.key, required this.history});
+
+  @override
+  Widget build(BuildContext context) {
+    // Kita hanya tampilkan 3 item teratas seperti di contoh gambar
+    final limitedHistory = history.take(3).toList();
+
+    return Column(
+      children: limitedHistory
+          .map((record) => Padding(
+                padding: const EdgeInsets.only(bottom: 12), // Jarak antar item
+                child: AttendanceHistoryItem(record: record),
+              ))
+          .toList(),
+    );
+  }
+}
+
+// Widget untuk satu item riwayat presensi
+class AttendanceHistoryItem extends StatelessWidget {
+  final AttendanceRecord record;
+
+  const AttendanceHistoryItem({super.key, required this.record});
+
+  // Helper untuk menentukan warna status tag
+  Color _getStatusColor(String status) {
+    switch (status.toLowerCase()) {
+      case 'hadir':
+        return const Color(0xFF00BFA5); // Hijau untuk Hadir
+      case 'terlambat':
+        return const Color(0xFFFF9800); // Orange untuk Terlambat
+      default:
+        return Colors.grey;
+    }
+  }
+
+  // Helper untuk menentukan warna latar belakang status tag
+  Color _getBackgroundColor(String status) {
+    switch (status.toLowerCase()) {
+      case 'hadir':
+        return const Color(0xFFE0F7FA); // Light Cyan
+      case 'terlambat':
+        return const Color(0xFFFFECB3); // Light Yellow/Orange
+      default:
+        return Colors.grey.shade200;
+    }
+  }
+
+  // Helper untuk memformat tanggal
+  String _formatDate(DateTime date) {
+    // Gunakan 'id_ID' untuk format tanggal Indonesia (jika sudah diimpor)
+    return DateFormat('dd MMM', 'id_ID').format(date);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final statusColor = _getStatusColor(record.status);
+    final bgColor = _getBackgroundColor(record.status);
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(10),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.grey.withOpacity(0.1),
+            spreadRadius: 1,
+            blurRadius: 3,
+            offset: const Offset(0, 1),
+          ),
+        ],
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          // Ikon Kalender
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: Colors.grey.shade200,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: const Icon(Icons.calendar_today,
+                size: 20, color: Color(0xFF6F34FA)),
+          ),
+
+          const SizedBox(width: 16),
+
+          // Informasi Tanggal dan Waktu
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  _formatDate(record.date),
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.black87,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  '${record.checkIn} - ${record.checkOut}',
+                  style: const TextStyle(
+                    fontSize: 14,
+                    color: Colors.grey,
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          // Status Tag
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            decoration: BoxDecoration(
+              color: bgColor,
+              borderRadius: BorderRadius.circular(15),
+            ),
+            child: Text(
+              record.status.toUpperCase(),
+              style: TextStyle(
+                color: statusColor,
+                fontWeight: FontWeight.bold,
+                fontSize: 12,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// Widget Dummy untuk halaman selain Dashboard
+class DummyPage extends StatelessWidget {
+  final String title;
+  final IconData icon;
+  final Color color;
+
+  const DummyPage({
+    super.key,
+    required this.title,
+    required this.icon,
+    required this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(icon, size: 80, color: color),
+          const SizedBox(height: 20),
+          Text(
+            'Halaman $title',
+            style: TextStyle(
+              fontSize: 24,
+              fontWeight: FontWeight.bold,
+              color: color,
+            ),
+          ),
+          const SizedBox(height: 8),
+          const Text('Konten akan dimuat di sini.'),
+        ],
+      ),
+    );
+  }
+}
+

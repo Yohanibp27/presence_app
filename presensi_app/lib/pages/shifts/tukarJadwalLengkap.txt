@@ -1,0 +1,616 @@
+import 'package:flutter/material.dart';
+
+class ChangeShiftPage extends StatefulWidget {
+  @override
+  _ChangeShiftPage createState() => _ChangeShiftPage();
+}
+
+class _ChangeShiftPage extends State<ChangeShiftPage> {
+  // 0 = Ubah Tanggal, 1 = Tukar Jadwal
+  int _selectedMode = 0;
+  String _selectedDate = '15/01/2024';
+  String _selectedShift = 'Pagi';
+
+  // Data dummy untuk mode Tukar Jadwal
+  List<Map<String, dynamic>> employees = [
+    {
+      'name': 'Sarah Wijaya',
+      'role': 'IT Development',
+      'schedule': 'Selasa, 16 Januari',
+      'time': '08:00 - 17:00',
+      'location': 'Kantor Pusat',
+      'shift': 'Pagi',
+      'image': 'sarah_wijaya.png',
+      'isSelected': false,
+    },
+    {
+      'name': 'Ahmad Rahman',
+      'role': 'IT Development',
+      'schedule': 'Rabu, 17 Januari',
+      'time': '13:00 - 22:00',
+      'location': 'Kantor Cabang A',
+      'shift': 'Siang',
+      'image': 'ahmad_rahman.png',
+      'isSelected': false,
+    },
+    {
+      'name': 'Maya Sari',
+      'role': 'IT Development',
+      'schedule': 'Kamis, 18 Januari',
+      'time': '08:00 - 17:00',
+      'location': 'Kantor Pusat',
+      'shift': 'Pagi',
+      'image': 'maya_sari.png',
+      'isSelected': true,
+    },
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.grey[100],
+      appBar: AppBar(
+        // backgroundColor: Colors.transparent,
+        // elevation: 0,
+        // leading: IconButton(
+        //   icon: Icon(Icons.arrow_back, color: Colors.black),
+        //   onPressed: () => Navigator.of(context).pop(),
+        // ),
+        title: Text(
+          'Ubah Jadwal',
+        ),
+        backgroundColor: const Color(0xFF6F34FA),
+        elevation: 0,
+      ),
+      body: SingleChildScrollView(
+        child: Padding(
+          padding: const EdgeInsets.all(16.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              // Bagian Jadwal Saat Ini (Terdapat di semua gambar)
+              _buildCurrentScheduleCard(),
+
+              const SizedBox(height: 20),
+
+              // Bagian Tombol Mode (Ubah Tanggal / Tukar Jadwal)
+              _buildModeButtons(),
+
+              const SizedBox(height: 20),
+
+              // Konten berdasarkan Mode yang dipilih
+              _selectedMode == 0
+                  ? _buildUbahTanggalContent()
+                  : _buildTukarJadwalContent(),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  // --- Widget Komponen ---
+  Widget _buildCurrentScheduleCard() {
+    return Container(
+      padding: const EdgeInsets.all(16.0),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.grey.withOpacity(0.1),
+            spreadRadius: 1,
+            blurRadius: 5,
+            offset: Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Jadwal Saat Ini',
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.bold,
+              color: Colors.grey[700],
+            ),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: <Widget>[
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    'Senin, 15 Januari',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Kantor Pusat',
+                    style: TextStyle(color: Colors.grey[600]),
+                  ),
+                  Text(
+                    '08:00 - 17:00',
+                    style: TextStyle(color: Colors.grey[600]),
+                  ),
+                ],
+              ),
+              _buildShiftTag('Shift Pagi', Colors.green),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildModeButtons() {
+    return Row(
+      children: <Widget>[
+        Expanded(
+          child: _buildModeButton(
+            label: 'Ubah Tanggal',
+            mode: 0,
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: _buildModeButton(
+            label: 'Tukar Jadwal',
+            mode: 1,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildModeButton({required String label, required int mode}) {
+    bool isSelected = _selectedMode == mode;
+    return ElevatedButton(
+      onPressed: () {
+        setState(() {
+          _selectedMode = mode;
+        });
+      },
+      style: ElevatedButton.styleFrom(
+        foregroundColor: isSelected ? Colors.white : Colors.deepPurple,
+        backgroundColor: isSelected ? Colors.deepPurple.shade600 : Colors.white,
+        padding: const EdgeInsets.symmetric(vertical: 14),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(10),
+          side: isSelected
+              ? BorderSide.none
+              : BorderSide(color: Colors.grey.shade300),
+        ),
+        elevation: isSelected ? 2 : 0,
+      ),
+      child: Text(
+        label,
+        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+      ),
+    );
+  }
+
+  // --- Konten Mode Ubah Tanggal ---
+
+  Widget _buildUbahTanggalContent() {
+    return Container(
+      padding: const EdgeInsets.all(16.0),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.grey.withOpacity(0.1),
+            spreadRadius: 1,
+            blurRadius: 5,
+            offset: Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(
+            'Pilih Tanggal Baru',
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(height: 16),
+          Text('Tanggal', style: TextStyle(color: Colors.grey[600])),
+          const SizedBox(height: 8),
+          _buildDateField(),
+          const SizedBox(height: 16),
+          Text('Shift', style: TextStyle(color: Colors.grey[600])),
+          const SizedBox(height: 8),
+          _buildShiftOption('Pagi', '08:00 - 17:00', Colors.green),
+          _buildShiftOption('Siang', '13:00 - 22:00', Colors.orange),
+          _buildShiftOption('Malam', '22:00 - 07:00', Colors.deepPurple),
+          const SizedBox(height: 24),
+          _buildSaveButton('Simpan Perubahan'),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDateField() {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+      decoration: BoxDecoration(
+        border: Border.all(color: Colors.grey.shade300),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: <Widget>[
+          Text(
+            _selectedDate,
+            style: TextStyle(fontSize: 16),
+          ),
+          Icon(Icons.calendar_today, color: Colors.grey),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildShiftOption(String shift, String timeRange, Color tagColor) {
+    bool isSelected = _selectedShift == shift;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4.0),
+      child: InkWell(
+        onTap: () {
+          setState(() {
+            _selectedShift = shift;
+          });
+        },
+        child: Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(8),
+            color: isSelected
+                ? Colors.deepPurple.withOpacity(0.05)
+                : Colors.transparent,
+            border: Border.all(
+              color: isSelected ? Colors.deepPurple : Colors.transparent,
+            ),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: <Widget>[
+              Row(
+                children: [
+                  Radio(
+                    value: shift,
+                    groupValue: _selectedShift,
+                    onChanged: (String? value) {
+                      setState(() {
+                        _selectedShift = value!;
+                      });
+                    },
+                    activeColor: Colors.deepPurple,
+                  ),
+                  Text(
+                    '$shift ($timeRange)',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
+              ),
+              _buildShiftTag(shift, tagColor),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  // --- Konten Mode Tukar Jadwal ---
+  Widget _buildTukarJadwalContent() {
+    int selectedEmployeeIndex =
+        employees.indexWhere((e) => e['isSelected'] == true);
+
+    // Controller untuk alasan pertukaran
+    TextEditingController _reasonController = TextEditingController();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          padding: const EdgeInsets.all(16.0),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(12),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.grey.withOpacity(0.1),
+                spreadRadius: 1,
+                blurRadius: 5,
+                offset: Offset(0, 3),
+              ),
+            ],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Pilih Karyawan untuk Pertukaran',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Pilih karyawan yang ingin Anda tukar jadwal. Jadwal Anda akan diberikan kepada karyawan tersebut, dan Anda akan mendapat jadwal mereka.',
+                style: TextStyle(color: Colors.grey[600]),
+              ),
+              const SizedBox(height: 16),
+              // Daftar Karyawan
+              ...employees.asMap().entries.map((entry) {
+                int index = entry.key;
+                Map<String, dynamic> employee = entry.value;
+
+                return _buildEmployeeCard(employee, index,
+                    isSelectedEmployee: index == selectedEmployeeIndex);
+              }).toList(),
+
+              // TextField Alasan Pertukaran
+              const SizedBox(height: 16),
+              Text(
+                'Alasan Pertukaran',
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: _reasonController,
+                maxLines: 3,
+                decoration: InputDecoration(
+                  hintText: 'Jelaskan alasan Anda ingin menukar shift...',
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  fillColor: Colors.grey[100],
+                  filled: true,
+                ),
+              ),
+
+              const SizedBox(height: 24),
+              _buildSaveButton('Ajukan Pertukaran Jadwal'),
+            ],
+          ),
+        ),
+        const SizedBox(height: 20),
+        // Bagian Perhatian!
+        _buildWarningBox(),
+      ],
+    );
+  }
+
+  Widget _buildEmployeeCard(Map<String, dynamic> employee, int index,
+      {required bool isSelectedEmployee}) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12.0),
+      child: InkWell(
+        onTap: () {
+          setState(() {
+            // Mengatur hanya satu yang terpilih
+            for (var emp in employees) {
+              emp['isSelected'] = false;
+            }
+            employees[index]['isSelected'] = true;
+          });
+        },
+        child: Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color:
+                  isSelectedEmployee ? Colors.deepPurple : Colors.grey.shade300,
+              width: isSelectedEmployee ? 2 : 1,
+            ),
+            boxShadow: isSelectedEmployee
+                ? [
+                    BoxShadow(
+                      color: Colors.deepPurple.withOpacity(0.1),
+                      blurRadius: 4,
+                      offset: Offset(0, 2),
+                    )
+                  ]
+                : null,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Row(
+                    children: [
+                      CircleAvatar(
+                        radius: 24,
+                        // Gunakan NetworkImage atau AssetImage jika ada gambar
+                        backgroundColor: Colors.grey[200],
+                        child: Icon(Icons.person, color: Colors.deepPurple),
+                        // backgroundImage: AssetImage(employee['image']),
+                      ),
+                      const SizedBox(width: 12),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            employee['name'],
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 16,
+                            ),
+                          ),
+                          Text(
+                            employee['role'],
+                            style: TextStyle(
+                              color: Colors.grey[600],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                  Radio(
+                    value: true,
+                    groupValue: isSelectedEmployee,
+                    onChanged: (bool? value) {
+                      setState(() {
+                        // Mengatur hanya satu yang terpilih
+                        for (var emp in employees) {
+                          emp['isSelected'] = false;
+                        }
+                        employees[index]['isSelected'] = true;
+                      });
+                    },
+                    activeColor: Colors.deepPurple,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Text(
+                'Jadwal Karyawan:',
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  color: Colors.grey[700],
+                ),
+              ),
+              const SizedBox(height: 4),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('${employee['schedule']}'),
+                      Text('${employee['time']}'),
+                      Text('${employee['location']}',
+                          style: TextStyle(color: Colors.grey[600])),
+                    ],
+                  ),
+                  _buildShiftTag(
+                    employee['shift'],
+                    employee['shift'] == 'Pagi'
+                        ? Colors.green
+                        : (employee['shift'] == 'Siang'
+                            ? Colors.orange
+                            : Colors.deepPurple),
+                  ),
+                ],
+              )
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildWarningBox() {
+    return Container(
+      padding: const EdgeInsets.all(16.0),
+      decoration: BoxDecoration(
+        color: Colors.yellow.shade50,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Colors.orange.shade200),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(
+            Icons.info_outline,
+            color: Colors.orange,
+            size: 24,
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Perhatian!',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: Colors.orange.shade700,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Setelah pertukaran disetujui, jadwal Anda akan diberikan kepada karyawan yang dipilih, dan Anda akan mendapat jadwal mereka. Pastikan Anda sudah berkomunikasi dengan karyawan tersebut.',
+                  style: TextStyle(
+                    color: Colors.orange.shade700,
+                    fontSize: 14,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // --- Utility Widgets ---
+
+  Widget _buildShiftTag(String text, Color color) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: color.withOpacity(0.1),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Text(
+        text,
+        style: TextStyle(
+          color: color,
+          fontWeight: FontWeight.bold,
+          fontSize: 12,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSaveButton(String label) {
+    return SizedBox(
+      width: double.infinity,
+      child: ElevatedButton(
+        onPressed: () {
+          // Aksi Simpan Perubahan / Ajukan Pertukaran Jadwal
+          print('$label di-klik');
+        },
+        style: ElevatedButton.styleFrom(
+          backgroundColor: Colors.deepPurple.shade600,
+          padding: const EdgeInsets.symmetric(vertical: 16),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
+          elevation: 2,
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.bold,
+            color: Colors.white,
+          ),
+        ),
+      ),
+    );
+  }
+}

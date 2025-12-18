@@ -1,0 +1,177 @@
+.shift-exchange-container {
+  font-family: "Inter", sans-serif;
+  background-color: #f9fafb;
+  padding: 10px;
+  border-radius: 8px;
+}
+
+.tab-navigation {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  margin-bottom: 15px;
+}
+
+.tab-button {
+  background-color: #f3f4f6;
+  border: none;
+  padding: 8px 14px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-weight: 500;
+  color: #374151;
+  transition: 0.2s;
+}
+
+.tab-button.active {
+  background-color: #2563eb;
+  color: white;
+}
+
+.exchange-button {
+  margin-left: auto;
+  background-color: #2563eb;
+  color: white;
+  border: none;
+  padding: 9px 18px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-weight: 600;
+  transition: 0.2s;
+}
+
+.exchange-button:hover {
+  background-color: #1d4ed8;
+}
+
+.exchange-detail-card {
+  background-color: #fff;
+  border-radius: 10px;
+  padding: 20px 25px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+.status-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 18px;
+}
+
+.status-tag {
+  font-weight: 600;
+  font-size: 0.9rem;
+  border-radius: 20px;
+  padding: 5px 12px;
+  background-color: #d1fae5;
+  color: #065f46;
+}
+
+.submitted-date {
+  color: #6b7280;
+  font-size: 0.9rem;
+}
+
+.user-comparison {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 15px;
+}
+
+.user-card {
+  width: 48%;
+}
+
+.user-label {
+  font-weight: 600;
+  margin-bottom: 5px;
+  color: #111827;
+}
+
+.user-details {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.user-avatar {
+  width: 45px;
+  height: 45px;
+  border-radius: 50%;
+}
+
+.user-text .user-name {
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+
+.user-text .user-title {
+  color: #6b7280;
+  font-size: 0.85rem;
+}
+
+.shift-comparison {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 10px;
+  margin-bottom: 15px;
+  gap: 10px;
+}
+
+.shift-detail {
+  flex: 1;
+  border-radius: 8px;
+  padding: 12px 14px;
+}
+
+.shift-label {
+  font-weight: 600;
+  color: #374151;
+  margin-bottom: 6px;
+}
+
+.shift-info {
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.shift-time {
+  font-size: 0.85rem;
+}
+
+.reason-section {
+  background-color: #f9fafb;
+  border-radius: 8px;
+  padding: 10px 14px;
+  margin-bottom: 15px;
+}
+
+.reason-label {
+  font-weight: 600;
+  color: #374151;
+  margin-bottom: 4px;
+}
+
+.reason-text {
+  color: #4b5563;
+  font-size: 0.9rem;
+}
+
+.approval-result-section {
+  background-color: #eff6ff;
+  border: 1px solid #bfdbfe;
+  border-radius: 8px;
+  padding: 12px 14px;
+  color: #1e40af;
+}
+
+.result-label {
+  font-weight: 600;
+  margin-bottom: 5px;
+}
+
+.result-text {
+  font-size: 0.9rem;
+  line-height: 1.5;
+}

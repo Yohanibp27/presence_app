@@ -1,0 +1,218 @@
+.users-container {
+  padding: 20px;
+}
+
+.status-section {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.userlist-container {
+  padding: 20px;
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.1);
+}
+
+.userlist-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  /* margin-bottom: 15px; */
+  margin-bottom: 1rem;
+}
+
+.userlist-header h3 {
+  font-size: 1.2rem;
+  font-weight: 600;
+}
+
+.userlist-card {
+  background: #fff;
+  padding: 1.5rem;
+  border-radius: 0.75rem;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+  margin-top: 1.5rem;
+}
+
+.userlist-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.userlist-table th,
+.userlist-table td {
+  padding: 10px;
+  text-align: left;
+}
+
+.userlist-table th {
+  background-color: #f5f5f5;
+  font-weight: 600;
+}
+
+.status-badge {
+  padding: 4px 10px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: bold;
+}
+
+.status-badge.active {
+  background: #d1fae5;
+  color: #065f46;
+}
+
+.status-badge.cuti {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.status-badge.inactive {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.action-buttons {
+  display: flex;
+  gap: 8px;
+}
+
+.action-buttons .button {
+  padding: 10px 18px;
+  border-radius: 8px;
+  cursor: pointer;
+  border: none;
+  font-size: 13px;
+  transition: 0.2s ease-in-out;
+  text-decoration: none;
+}
+
+.button.is-success {
+  background-color: #16a34a;
+  color: white;
+}
+
+.button.is-success:hover {
+  background: #15803d;
+}
+
+.button.is-info {
+  background-color: #2763c8;
+  color: white;
+}
+
+.button.is-info:hover {
+  background: #1e4fc9;
+}
+
+.button.is-danger {
+  background-color: #dc2626;
+  color: white;
+}
+
+.button.is-danger:hover {
+  background: #b91c1c;
+}
+
+.pagination {
+  margin-top: 15px;
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+}
+
+.pagination button {
+  padding: 6px 12px;
+  border: none;
+  background-color: #2763c8;
+  color: white;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.pagination button:hover:not(:disabled) {
+  background: #1e4fc9;
+}
+
+.pagination button:disabled {
+  background: #9ca3af;
+  cursor: not-allowed;
+}
+
+.badge {
+  padding: 2px 8px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: bold;
+  display: inline-block;
+}
+.badge.plus {
+  background: #dcfce7;
+  color: #16a34a;
+}
+
+/* .badge.plus {
+  background-color: #16a34a;
+  color: white;
+} */
+
+.badge.dokter {
+  background-color: #2563eb;
+  color: white;
+}
+
+.badge.perawat {
+  background-color: #f59e0b;
+  color: white;
+}
+
+.badge.bidan {
+  background-color: #ec4899;
+  color: white;
+}
+
+.badge.non-medis {
+  background-color: #6b7280;
+  color: white;
+}
+
+.userlist-table {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border-radius: 8px;
+}
+
+.userlist-table {
+  min-width: 900px;
+  border-collapse: collapse;
+}
+
+.table-container {
+  width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  border-radius: 8px;
+}
+
+@media (max-width: 1024px) {
+  .userlist-table {
+    min-width: 800px;
+  }
+}
+
+@media (max-width: 768px) {
+  .userlist-table {
+    min-width: 700px;
+  }
+}
+
+@media (max-width: 480px) {
+  .userlist-table {
+    min-width: 600px;
+  }
+}
